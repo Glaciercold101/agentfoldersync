@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folder Sync — Agent Sync</title>
+<link rel="icon" href="./favicon.ico">
+<meta name="theme-color" content="#111827">
+<style>
+:root{color-scheme:dark;--bg:#020617;--card:#111827;--bd:#334155;--tx:#e5e7eb;--hd:#f9fafb;--mu:#9ca3af;--ac:#60a5fa;--in:#0f172a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px}
+.app{max-width:1240px;margin:0 auto;padding:18px 16px 28px;background:linear-gradient(180deg,#1e293b,#0f172a);border:1px solid var(--bd);border-radius:20px;box-shadow:0 20px 40px rgba(0,0,0,.6),0 0 45px rgba(250,204,21,.18)}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{margin:0;font-size:24px;font-weight:800;color:var(--hd)}
+.tabs{display:flex;gap:6px;margin:6px 0 14px;border-bottom:1px solid var(--bd)}
+.tab{padding:8px 16px;border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;background:transparent;color:var(--mu);font-weight:700;cursor:pointer;font-size:14px}
+.tab.on{background:var(--card);color:var(--hd);border-color:var(--bd)}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+section,aside,.card{min-width:0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:16px}
+.card h2{margin:0 0 8px;font-size:15px;color:var(--ac)}
+.tiny{font-size:11px;color:var(--mu)}
+.btn{padding:7px 12px;border-radius:5px;border:1px solid #d1d5db;cursor:pointer;font-weight:600;font-size:13px;background:#fff;color:#111827}
+.btn:hover{background:#f3f4f6}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.p{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.btn.p:hover{background:#1e40af}
+.btn.d{background:#7f1d1d;color:#fff;border-color:#991b1b}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#1e293b;border:1px solid #475569;font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite}
+.dot.bad{background:#f59e0b;animation:none}.dot.off{background:#ef4444;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.rel{padding:8px 10px;border-radius:4px;background:var(--in);border:1px solid var(--bd);border-left:4px solid transparent;cursor:pointer;margin-bottom:6px}
+.rel.on{background:#1e3a8a;border-color:#3b82f6;border-left-color:#60a5fa}
+.rel b{font-size:13px}.rel div{font-size:11px;opacity:.8;margin-top:2px;word-break:break-all}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.path{background:var(--in);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;font:12px ui-monospace,Consolas,monospace;word-break:break-all}
+.path span{display:block;font:11px system-ui;color:var(--mu);margin-bottom:2px}
+.banner{display:none;border-radius:6px;padding:10px 12px;margin:10px 0;font-size:13px;align-items:center;gap:10px}
+.banner.show{display:flex}.banner.warn{background:#451a03;border:1px solid #f59e0b;color:#fde68a}.banner.info{background:#172554;border:1px solid #3b82f6;color:#bfdbfe}
+.bar{height:6px;background:#1e293b;border-radius:3px;overflow:hidden;margin-top:6px;display:none}.bar i{display:block;height:100%;width:0;background:#60a5fa;transition:width .2s}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;padding:8px;background:var(--in);border:1px solid var(--bd);border-radius:6px}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid transparent;white-space:nowrap}
+.b-copy{background:#1e3a8a;color:#93c5fd;border-color:#3b82f6}.b-update{background:#78350f;color:#fcd34d;border-color:#f59e0b}
+.b-delete{background:#7f1d1d;color:#fca5a5;border-color:#ef4444}.b-move{background:#164e63;color:#67e8f9;border-color:#06b6d4}
+.b-mkdir{background:#1f2937;color:#d1d5db;border-color:#6b7280}.b-skip{background:#1f2937;color:#9ca3af;border-color:#4b5563}
+.b-conflict{background:#581c87;color:#d8b4fe;border-color:#a855f7}.b-same{background:#14532d;color:#86efac;border-color:#22c55e}
+.tree{max-height:440px;overflow:auto;overflow-x:hidden;background:var(--in);border:1px solid var(--bd);border-radius:6px;padding:8px}
+details{margin-left:14px}details>summary{cursor:pointer;padding:3px 0;list-style:none}
+details>summary::-webkit-details-marker{display:none}details>summary::before{content:"▸ ";color:var(--mu)}details[open]>summary::before{content:"▾ "}
+.tr{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:4px 8px;margin:2px 0 2px 14px;border-left:3px solid #475569;border-radius:4px;background:#ffffff08;min-width:0}
+.tr .n{min-width:0;overflow-wrap:anywhere;flex:1 1 160px}.tr .w{color:var(--mu);font-size:12px;margin-left:auto;text-align:right;overflow-wrap:anywhere;min-width:0;flex:0 1 auto}
+.r-copy{border-left-color:#3b82f6;background:#1e3a8a33}.r-update{border-left-color:#f59e0b;background:#78350f33}.r-delete{border-left-color:#ef4444;background:#7f1d1d33}
+.r-move{border-left-color:#06b6d4;background:#164e6333}.r-conflict{border-left-color:#a855f7;background:#581c8733}.r-mkdir{border-left-color:#9ca3af}
+.r-same{border-left-color:#22c55e;background:#14532d22}
+details>summary{overflow-wrap:anywhere}
+details>summary .badge{margin-left:6px;font-size:10px}
+.pill,.path{max-width:100%;overflow-wrap:anywhere}
+.tm{color:var(--mu);font-size:12px;margin-left:8px}.dim{opacity:.55}
+select,input[type=text],textarea{background:#fff;color:#111827;border:1px solid #d1d5db;border-radius:4px;padding:6px 8px;font-size:13px;width:100%}
+select{width:auto;padding:2px 4px;font-size:12px}
+.log{max-height:230px;overflow:auto;font:12px ui-monospace,Consolas,monospace;background:var(--in);border:1px solid var(--bd);border-radius:6px;padding:6px}
+.log div{padding:2px 4px;border-bottom:1px solid #1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{color:var(--mu)}.a{color:#93c5fd}.b{color:#fcd34d}.g{color:#86efac}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.stats div{background:var(--in);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;font-size:11px;color:var(--mu)}
+.stats b{display:block;font-size:16px;color:var(--hd)}
+.act{background:var(--in);border:1px solid var(--bd);border-radius:6px;padding:8px 10px}
+.act .top{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)}
+.bars{display:flex;align-items:flex-end;gap:2px;height:30px;margin-top:6px}
+.bars i{flex:1;background:#334155;border-radius:1px;min-height:2px;transition:height .25s,background .25s}
+.bars i.hot{background:#facc15}
+.toast{position:fixed;bottom:20px;right:20px;background:#14532d;color:#bbf7d0;border:1px solid #22c55e;border-radius:6px;padding:10px 14px;display:none;max-width:380px;z-index:9}
+.toast.err{background:#7f1d1d;color:#fecaca;border-color:#ef4444}
+.modal{position:fixed;inset:0;background:rgba(2,6,23,.75);display:none;align-items:center;justify-content:center;z-index:8;padding:16px}
+.modal.show{display:flex}.mbox{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;width:min(560px,100%);max-height:88vh;overflow:auto}
+.mbox label{display:block;margin:10px 0 3px;font-size:12px;color:var(--mu)}
+.dirs{max-height:260px;overflow:auto;background:var(--in);border:1px solid var(--bd);border-radius:6px;margin:8px 0}
+.dirs div{padding:6px 10px;cursor:pointer;border-bottom:1px solid #1e293b}.dirs div:hover{background:#1e293b}
+iframe{width:100%;height:calc(100vh - 150px);min-height:600px;border:1px solid var(--bd);border-radius:8px;background:#0f172a}
+.hide{display:none}
+</style></head><body>
+<div class="app">
+<header>
+  <h1>Folder Sync</h1>
+  <span class="pill"><span class="dot" id="dot"></span><span id="agentTxt">Connecting to agent…</span></span>
+</header>
+<div class="card hide" id="remote-connect">
+  <h2>Connect your local Agent</h2>
+  <p class="tiny">Download and run the Windows Agent, then open its local window and choose “Show website pairing code”. Enter that code below. Your folders remain on this PC.</p>
+  <div class="row">
+    <input id="pair-token-input" type="password" autocomplete="off" placeholder="Paste website pairing code" style="flex:1;min-width:220px">
+    <button class="btn p" id="btn-connect-agent">Connect local Agent</button>
+    <a class="btn" href="./downloads/foldersync-agent.exe" download="foldersync-agent.exe">Download Windows Agent</a>
+  </div>
+  <div class="tiny" id="connect-message" role="status" style="margin-top:8px">The hosted page needs the local Windows Agent to watch folders on your PC.</div>
+</div>
+<div class="tabs">
+  <button class="tab on" data-t="agent">Agent (live)</button>
+  <button class="tab" data-t="classic">Classic scan</button>
+</div>
+
+<div id="pane-agent" class="grid">
+<aside>
+  <div class="card"><h2>Relationships</h2>
+    <div id="rels"></div>
+    <button class="btn p" id="btnAdd" style="margin-top:4px">+ Add folder pair</button>
+  </div>
+  <div class="card"><h2>Agent</h2>
+    <div class="act">
+      <div class="top"><span class="dot" id="dot2"></span><span id="actTxt">idle, watching</span></div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="stats">
+      <div><b id="sItems">0</b>items tracked</div><div><b id="sSeq">#0</b>journal position</div>
+      <div><b id="sUp">0s</b>uptime</div><div><b id="sRate">0</b>events / min</div>
+    </div>
+    <div class="banner info" id="startBanner"><span>The agent is not set to start with Windows.</span><button class="btn p" id="btnStart">Enable</button></div>
+    <label class="row tiny" style="margin-top:10px"><input type="checkbox" id="chkStart"> Start with Windows (runs in the background, no window)</label>
+    <div class="row" style="margin-top:10px"><button class="btn d" id="btnQuit">Stop agent</button></div>
+    <div class="tiny" style="margin-top:6px" id="dataDir"></div>
+    <div class="banner info" id="pairing-panel" style="margin-top:10px;display:none;flex-direction:column;align-items:flex-start">
+      <span>To connect the hosted site, enter this code only there: <strong>https://glaciercold101.github.io/agentfoldersync/</strong></span>
+      <button class="btn" id="btn-show-pairing" type="button">Show website pairing code</button>
+      <code id="pairing-code" class="hide" style="overflow-wrap:anywhere;user-select:all"></code>
+    </div>
+  </div>
+</aside>
+
+<section>
+  <div class="card" id="work"><h2 id="wTitle">Workspace</h2>
+    <div id="noRel" class="tiny">Add a folder pair to begin. The agent scans both folders once, then only watches for changes.</div>
+    <div id="relView" class="hide">
+      <div class="paths"><div class="path"><span>Folder A</span><span id="pA" style="color:inherit;font:inherit;margin:0"></span></div><div class="path"><span>Folder B</span><span id="pB" style="color:inherit;font:inherit;margin:0"></span></div></div>
+      <div class="row"><span class="pill" id="pMode"></span><span class="pill" id="pLast"></span><span class="pill" id="pCount"></span><span class="pill" id="pWatch"></span>
+        <button class="btn" id="btnRescan" style="margin-left:auto">Verify (full scan)</button><button class="btn" id="btnDel">Remove pair</button></div>
+      <div class="banner warn" id="banner"><span id="bannerTxt"></span></div>
+      <div class="banner warn" id="report" style="display:none;flex-direction:column;align-items:stretch"></div>
+      <div class="bar" id="bar"><i id="barI"></i></div>
+      <div class="sum" id="sum"></div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn p" id="btnSync">⚡ Sync selected</button>
+        <button class="btn" id="btnUndo" disabled>↩️ Undo last sync</button>
+        <label class="tiny" style="margin-left:auto">Show
+          <select id="filter"><option value="all">Everything</option><option value="chg" selected>Needs sync only</option></select></label>
+      </div>
+      <div class="tree" id="tree"></div>
+    </div>
+  </div>
+  <div class="card"><h2>Recent changes (event log)</h2><div class="log" id="log"></div></div>
+</section>
+</div>
+
+<div id="pane-classic" class="hide"><iframe id="classic" title="Classic scan"></iframe>
+  <div class="tiny" style="margin-top:6px">Your original scanning app, served by the agent. Relationships saved earlier from a file:// copy live in that copy's own browser storage.</div></div>
+</div>
+
+<div class="modal" id="mAdd"><div class="mbox"><h2 style="margin:0;color:var(--ac)">Add folder pair</h2>
+  <label>Name (optional)</label><input type="text" id="fName">
+  <label>Folder A</label><div class="row"><input type="text" id="fA" style="flex:1"><button class="btn" data-b="fA">Browse</button></div>
+  <label>Folder B</label><div class="row"><input type="text" id="fB" style="flex:1"><button class="btn" data-b="fB">Browse</button></div>
+  <label>Mode</label><select id="fMode" style="width:100%;padding:6px">
+    <option value="one-a-b">One-way A → B (copy only)</option><option value="one-a-b-mirror">One-way A → B (mirror)</option>
+    <option value="one-b-a">One-way B → A (copy only)</option><option value="one-b-a-mirror">One-way B → A (mirror)</option>
+    <option value="two-merge">Two-way Merge (accumulate, keep all)</option><option value="two-mirror" selected>Two-way Mirror (propagate deletions)</option></select>
+  <label>Excludes (globs, one per line)</label><textarea id="fEx" rows="2" placeholder="*.tmp&#10;node_modules"></textarea>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close="mAdd">Cancel</button><button class="btn p" id="btnAddOk">Add</button></div>
+</div></div>
+<div class="modal" id="mBrowse"><div class="mbox"><h2 style="margin:0;color:var(--ac)">Choose folder</h2>
+  <div class="path" id="bPath" style="margin-top:8px"></div><div class="dirs" id="bDirs"></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-close="mBrowse">Cancel</button><button class="btn p" id="btnPick">Use this folder</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=b=>b>=1e9?(b/1e9).toFixed(1)+" GB":b>=1e6?(b/1e6).toFixed(1)+" MB":b>=1e3?Math.round(b/1e3)+" KB":b+" B";
+const clock=t=>new Date(t).toTimeString().slice(0,8);
+const REMOTE_MODE=location.protocol==="https:"&&!["localhost","127.0.0.1"].includes(location.hostname);
+let API_BASE="",PAIR_TOKEN="";
+let logCur=null,cur=null,st=null,open=new Set(),relsList=[],evTimes=[],selOff={},selChoice={},tmr=null,pickTarget=null,pickPath="";
+async function api(p,body){const headers={};if(body!==undefined){headers["X-FS"]="1";headers["Content-Type"]="application/json"}
+ if(REMOTE_MODE){if(!API_BASE)throw new Error("Connect to the local Agent first.");headers["X-FS-Token"]=PAIR_TOKEN}
+ const r=await fetch((REMOTE_MODE?API_BASE:"")+p,{...(body===undefined?{}:{method:"POST",body:JSON.stringify(body)}),headers,credentials:"omit",cache:"no-store"});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.statusText);return j}
+async function findLocalAgent(token){
+ for(let p=47831;p<47841;p++){
+  const base=`http://127.0.0.1:${p}`;
+  try{const r=await fetch(base+"/api/ping",{credentials:"omit",cache:"no-store"});if(!r.ok)continue;
+   const info=await r.json();if(info.app!=="foldersync-agent")continue;
+   API_BASE=base;PAIR_TOKEN=token;await api("/api/agent");return info;
+  }catch{}
+ }
+ throw new Error("Could not connect. Confirm the Agent is running, allow the browser’s local-network prompt, and check the pairing code.");
+}
+async function connectHostedAgent(){
+ const msg=$("#connect-message"),token=$("#pair-token-input").value.trim();
+ if(!token){msg.textContent="Paste the pairing code from the Agent’s local window.";return}
+ msg.textContent="Looking for the local Agent…";
+ try{const info=await findLocalAgent(token);
+  $("#remote-connect").classList.add("hide");$("#pane-agent").classList.remove("hide");
+  $("#agentTxt").textContent="Agent running, v"+info.version;await loadAgent();await loadRels();await loadState();await loadLog();connect();
+ }catch(e){API_BASE="";PAIR_TOKEN="";msg.textContent=e.message}
+}
+function toast(t,err){const e=$("#toast");e.textContent=t;e.className="toast"+(err?" err":"");e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",err?6000:2800)}
+
+// never fail silently
+window.addEventListener("error",e=>toast("Screen error: "+e.message,1));
+window.addEventListener("unhandledrejection",e=>toast("Error: "+(e.reason&&e.reason.message||e.reason),1));
+// tabs
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+ $("#pane-agent").classList.toggle("hide",b.dataset.t!=="agent");$("#pane-classic").classList.toggle("hide",b.dataset.t!=="classic");
+ if(b.dataset.t==="classic"&&!$("#classic").src)$("#classic").src=REMOTE_MODE?"./classic.html":"/classic"});
+
+// activity box: one bar per second, yellow when changes arrived
+const bars=$("#bars");for(let i=0;i<40;i++)bars.appendChild(document.createElement("i"));
+let bucket=0;
+setInterval(()=>{const k=bars.children;bars.removeChild(k[0]);const el=document.createElement("i");
+ el.style.height=Math.min(30,2+bucket*7)+"px";if(bucket)el.className="hot";bars.appendChild(el);bucket=0;
+ const now=Date.now();evTimes=evTimes.filter(t=>now-t<60000);$("#sRate").textContent=evTimes.length;
+ const recent=evTimes.some(t=>now-t<4000);$("#actTxt").textContent=recent?"change detected":(st&&st.scanning?"scanning…":"idle, watching")},1000);
+
+// agent info
+let up=0,upAt=Date.now();
+async function loadAgent(){try{const a=await api("/api/agent");up=a.uptime;upAt=Date.now();$("#sSeq").textContent="#"+a.seq;$("#dataDir").textContent="Data: "+a.dataDir;
+ $("#chkStart").checked=a.startup;$("#startBanner").classList.toggle("show",!a.startup&&a.windows);
+ $("#agentTxt").textContent="Agent running, v"+a.version;$("#dot").className="dot";
+ }catch(e){$("#agentTxt").textContent="Agent not reachable";$("#dot").className="dot off"}}
+setInterval(()=>{const s=up+Math.floor((Date.now()-upAt)/1000);$("#sUp").textContent=s<60?s+"s":s<3600?Math.floor(s/60)+"m":Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m"},1000);
+async function setStartup(on){try{const r=await api("/api/startup",{enable:on});$("#chkStart").checked=r.startup;$("#startBanner").classList.toggle("show",!r.startup);toast(r.startup?"Agent will start with Windows":"Start with Windows removed")}catch(e){toast(e.message,1);$("#chkStart").checked=false}}
+$("#chkStart").onchange=e=>setStartup(e.target.checked);$("#btnStart").onclick=()=>setStartup(true);
+$("#btnQuit").onclick=async()=>{if(!confirm("Stop the agent? Changes will not be tracked until it runs again."))return;await api("/api/quit",{});$("#agentTxt").textContent="Agent stopped";$("#dot").className="dot off"};
+$("#btn-connect-agent").onclick=connectHostedAgent;
+$("#btn-show-pairing").onclick=async()=>{try{const result=await api("/api/pair");$("#pairing-code").textContent=result.token;$("#pairing-code").classList.remove("hide")}catch(e){toast(e.message,1)}};
+
+// relationships
+async function loadRels(){relsList=(await api("/api/rels"))||[];
+ $("#rels").innerHTML=relsList.map(x=>`<div class="rel ${x.rel.id===cur?"on":""}" data-id="${esc(x.rel.id)}"><b>${esc(x.rel.name)}</b><div>${esc(x.rel.a)}</div><div>${esc(x.rel.b)}</div><div>${x.scanning?"⏳ scanning":x.syncing?"⚡ syncing":x.trusted?"● live":"⚠️ verifying"} · ${x.items} items</div></div>`).join("")||`<div class="tiny">No folder pairs yet.</div>`;
+ $("#sItems").textContent=relsList.reduce((n,x)=>n+x.items,0);
+ if(!cur&&relsList.length)cur=relsList[0].rel.id;if(cur&&!relsList.find(x=>x.rel.id===cur))cur=relsList[0]?.rel.id||null;
+ document.querySelectorAll(".rel").forEach(e=>e.onclick=()=>{cur=e.dataset.id;selOff={};selChoice={};loadRels();loadState();loadLog()})}
+const MODES={"one-a-b":"One-way A → B (copy only)","one-a-b-mirror":"One-way A → B (mirror)","one-b-a":"One-way B → A (copy only)","one-b-a-mirror":"One-way B → A (mirror)","two-merge":"Two-way Merge","two-mirror":"Two-way Mirror"};
+async function loadState(){if(!cur){$("#noRel").classList.remove("hide");$("#relView").classList.add("hide");return}
+ try{st=await api("/api/state?rel="+cur+"&all="+($("#filter").value==="all"?1:0))}catch(e){return}
+ $("#noRel").classList.add("hide");$("#relView").classList.remove("hide");render()}
+function sched(){clearTimeout(tmr);tmr=setTimeout(()=>{loadRels();loadState()},700)}
+
+// tree from actions (+ in-sync files when "Everything")
+function build(){const root={k:new Map(),acts:[]};
+ const add=(p,o)=>{let n=root;const parts=p.split("/");parts.forEach((q,i)=>{let c=n.k.get(q);if(!c){c={name:q,path:parts.slice(0,i+1).join("/"),k:new Map(),acts:[],leaf:null};n.k.set(q,c)}
+  if(i===parts.length-1)c.leaf=o;n=c})};
+ for(const a of (st.actions||[]))add(a.path,a);for(const f of (st.files||[]))add(f[0],{type:"SAME",path:f[0],size:f[1]});
+ (function roll(n){let l=n.leaf&&n.leaf.type!=="SAME"?[n.leaf]:[];for(const c of n.k.values())l=l.concat(roll(c));n.all=l;return l})(root);return root}
+function row(a,name){
+ if(a.type==="SAME")return `<div class="tr r-same"><span class="n">📄 ${esc(name)}</span><span class="badge b-same">IN SYNC</span><span class="w">${fmt(a.size)}</span></div>`;
+ const k=esc(a.path+"|"+a.type);const cls="b-"+a.type.toLowerCase();let ctl="";
+ if(a.type==="CONFLICT")ctl=`<select data-c="${k}">${[["skip","Skip"],["A","Keep A"],["B","Keep B"],["both","Keep both"]].map(([v,l])=>`<option value="${v}" ${(selChoice[a.path]||"skip")===v?"selected":""}>${l}</option>`).join("")}</select>`;
+ else if(a.type!=="SKIP")ctl=`<input type="checkbox" data-o="${k}" ${(selOff[a.path+"|"+a.type]??a.off)?"":"checked"}>`;
+ const dir=a.source?`${a.source} → ${a.target}`:a.target?`on ${a.target}`:"";
+ return `<div class="tr ${cls.replace("b-","r-")}"><span class="n">${a.kind==="directory"||a.type==="MKDIR"?"📁":"📄"} ${esc(name)}</span>${ctl}<span class="badge ${cls}">${a.type}</span><span class="tm">${esc(dir)}</span><span class="w">${esc(a.why||"")}</span></div>`}
+function html(n,filter){let out="";const kids=[...n.k.values()].sort((a,b)=>(b.k.size>0)-(a.k.size>0)||a.name.localeCompare(b.name));
+ for(const c of kids){
+  if(c.k.size){if(filter==="chg"&&!c.all.length)continue;
+   const cnt={};c.all.forEach(a=>cnt[a.type.toLowerCase()]=(cnt[a.type.toLowerCase()]||0)+1);
+   const txt=Object.entries(cnt).map(([t,v])=>`<span class="badge b-${t}">${v} ${t}</span>`).join("")||`<span class="badge b-same">in sync</span>`;
+   out+=`<details data-p="${esc(c.path)}" ${open.has(c.path)?"open":""}><summary>📁 ${esc(c.name)}${txt}${c.leaf&&c.leaf.type!=="SAME"?" "+row(c.leaf,"").replace(/<span class="n">.*?<\/span>/,""):""}</summary>${html(c,filter)}</details>`}
+  else if(c.leaf){if(filter==="chg"&&c.leaf.type==="SAME")continue;out+=row(c.leaf,c.name)}}
+ return out}
+function render(){const r=st.rel;$("#wTitle").textContent=r.name;$("#pA").textContent=r.a;$("#pB").textContent=r.b;
+ $("#pMode").textContent=MODES[r.mode]||r.mode;$("#pLast").textContent="Last sync: "+(st.lastSync?new Date(st.lastSync).toLocaleString():"never");
+ $("#pCount").textContent=st.items[0]+" in A · "+st.items[1]+" in B";
+ const w=st.watch||[];const wok=w.every(x=>x.ok);
+ $("#pWatch").innerHTML=(wok?"👁 Watching A ✔ B ✔":"⚠️ Watcher problem: "+esc((w.find(x=>!x.ok)||{}).msg||""))+(st.lastRaw?" · last change seen "+clock(st.lastRaw):" · no changes seen yet");
+ $("#pWatch").title="Live file watcher status. Scan time: "+st.scanMs+" ms. A safety re-scan also runs in the background.";
+ const rp=$("#report"),fl=(st.report&&st.report.failed)||[];
+ if(fl.length){rp.style.display="flex";rp.innerHTML=`<b>${fl.length} item(s) could not be synced in the last run (${new Date(st.report.t).toLocaleTimeString()}). They will show again until fixed.</b><div style="max-height:140px;overflow:auto;font:12px ui-monospace,Consolas,monospace;margin-top:6px;overflow-wrap:anywhere">${fl.slice(0,100).map(x=>"• "+esc(x)).join("<br>")}</div><div class="row" style="margin-top:6px"><button class="btn" id="btnCopyRep">Copy report</button></div>`;
+  $("#btnCopyRep").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(fl.join("\n"));toast("Report copied")}}else rp.style.display="none";
+ const b=$("#banner");const busy=st.scanning||!st.trusted;b.classList.toggle("show",busy);$("#bannerTxt").textContent=st.scanning?"Scanning folders ("+(st.note||"")+"), sync is paused until it finishes.":"The watcher may have missed changes ("+(st.note||"")+"). Verifying, sync is paused.";
+ const c=st.counts;$("#sum").innerHTML=["COPY","UPDATE","MKDIR","DELETE","MOVE","CONFLICT"].map(t=>`<span class="badge b-${t.toLowerCase()}">${t} <span style="margin-left:6px">${c[t]}</span></span>`).join("")+`<span class="badge b-skip">SKIP <span style="margin-left:6px">${c.SKIP}</span></span><span class="badge b-same">IN SYNC <span style="margin-left:6px">${st.inSync}</span></span>`;
+ $("#btnSync").disabled=busy||st.syncing;$("#btnUndo").disabled=!st.canUndo||busy||st.syncing;
+ const f=$("#filter").value;const body=html(build(),f);
+ $("#tree").innerHTML=body||`<div class="tiny" style="padding:12px">Nothing to do, folders are in sync 🎉</div>`+(st.truncated?`<div class="tiny">List truncated at 5000 files.</div>`:"")}
+$("#tree").addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.p){d.open?open.add(d.dataset.p):open.delete(d.dataset.p)}},true);
+$("#tree").addEventListener("change",e=>{const t=e.target;
+ if(t.dataset.o)selOff[t.dataset.o]=!t.checked;
+ if(t.dataset.c)selChoice[t.dataset.c.split("|")[0]]=t.value});
+$("#filter").onchange=loadState;
+
+// actions
+$("#btnSync").onclick=async()=>{if(!st)return;
+ const items=(st.actions||[]).filter(a=>a.type!=="SKIP").map(a=>({path:a.path,type:a.type,off:a.type==="CONFLICT"?false:!!(selOff[a.path+"|"+a.type]??a.off),choice:selChoice[a.path]||(a.type==="CONFLICT"?"skip":"")}));
+ const dels=items.filter(i=>i.type==="DELETE"&&!i.off).length;
+ if(dels&&!confirm(`This sync will delete ${dels} item(s). They are moved to .foldersync-trash first, and "Undo last sync" restores them. Continue?`))return;
+ $("#btnSync").disabled=true;$("#bar").style.display="block";
+ try{const r=await api("/api/sync",{rel:cur,items});toast(`Synced ${r.done} item(s)`+(r.failed&&r.failed.length?`, ${r.failed.length} could not be synced (see the report above the tree)`:""),r.failed&&r.failed.length&&!r.done)}catch(e){toast(e.message,1)}
+ $("#bar").style.display="none";selOff={};selChoice={};loadRels();loadState()};
+$("#btnUndo").onclick=async()=>{if(!confirm("Undo the last sync? Overwritten and deleted files are restored from .foldersync-trash."))return;
+ try{const r=await api("/api/undo",{rel:cur});toast(`Reverted ${r.reverted} change(s)`+(r.failed&&r.failed.length?`, ${r.failed.length} failed`:""),r.failed&&r.failed.length)}catch(e){toast(e.message,1)}};
+$("#btnRescan").onclick=async()=>{await api("/api/rescan",{rel:cur});toast("Verification scan started")};
+$("#btnDel").onclick=async()=>{if(!confirm("Remove this folder pair from the agent? Your files are not touched."))return;await api("/api/rels/delete",{ID:cur});cur=null;loadRels().then(()=>{loadState();loadLog()})};
+
+// add pair + folder browser
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$("#"+b.dataset.close).classList.remove("show"));
+$("#btnAdd").onclick=()=>$("#mAdd").classList.add("show");
+$("#btnAddOk").onclick=async()=>{try{const r=await api("/api/rels/add",{name:$("#fName").value,a:$("#fA").value,b:$("#fB").value,mode:$("#fMode").value,excludes:$("#fEx").value});
+ $("#mAdd").classList.remove("show");cur=r.id;await loadRels();loadState();loadLog();toast("Added. Scanning…")}catch(e){toast(e.message,1)}};
+async function browse(p){try{const r=await api("/api/browse?path="+encodeURIComponent(p));pickPath=r.path;$("#bPath").textContent=r.path||"This PC";
+ const sep=r.path.includes("\\")?"\\":"/";const join=d=>r.path?(r.path.endsWith(sep)?r.path+d:r.path+sep+d):d;
+ $("#bDirs").innerHTML=(r.path?`<div data-p="${esc(r.parent||"")}">⬆ ..</div>`:"")+(r.dirs||[]).map(d=>`<div data-p="${esc(join(d))}">📁 ${esc(d)}</div>`).join("");
+ $("#bDirs").querySelectorAll("div").forEach(d=>d.onclick=()=>browse(d.dataset.p))}catch(e){toast(e.message,1)}}
+document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{pickTarget=b.dataset.b;$("#mBrowse").classList.add("show");browse($("#"+pickTarget).value||"")});
+$("#btnPick").onclick=()=>{if(pickPath)$("#"+pickTarget).value=pickPath;$("#mBrowse").classList.remove("show")};
+
+// live event log + SSE
+async function loadLog(){const id=cur||"";logCur=id;try{const l=await api("/api/log?rel="+encodeURIComponent(id));if(logCur!==id)return;
+ $("#log").innerHTML="";l.forEach(e=>addLog(e,true))}catch(e){}}
+function addLog(e,quiet){const d=document.createElement("div");const c=e.side==="A"?"a":e.side==="B"?"b":"g";
+ d.innerHTML=`<span class="s">#${e.seq} ${clock(e.t)}</span> <span class="${c}">${esc(e.side)}</span> ${esc(e.ev)} ${esc(e.path)}`;
+ const L=$("#log");L.prepend(d);while(L.children.length>80)L.lastChild.remove();
+ if(!quiet)$("#sSeq").textContent="#"+e.seq}
+async function connect(){let streamUrl="/api/stream";
+ if(REMOTE_MODE){const {ticket}=await api("/api/stream-ticket",{});streamUrl=API_BASE+"/api/stream?ticket="+encodeURIComponent(ticket)}
+ const es=new EventSource(streamUrl);
+ es.onmessage=m=>{const e=JSON.parse(m.data);
+  if(e.k==="ev"){if(e.side==="A"||e.side==="B"){bucket++;evTimes.push(Date.now())}if(e.rel===cur||e.rel==="")addLog(e);if(e.rel===cur)sched()}
+  else if(e.k==="status"){if(e.rel===cur||!cur)sched()}
+  else if(e.k==="progress"&&e.rel===cur){$("#bar").style.display="block";$("#barI").style.width=Math.round(e.n/e.total*100)+"%"}};
+ es.onerror=()=>{$("#agentTxt").textContent="Reconnecting…";$("#dot").className="dot bad";es.close();setTimeout(()=>{connect().catch(e=>toast(e.message,1));loadAgent()},3000)}}
+if(REMOTE_MODE){
+ $("#pairing-panel").style.display="none";$("#remote-connect").classList.remove("hide");$("#pane-agent").classList.add("hide");
+}else{
+ $("#pairing-panel").style.display="flex";
+ loadAgent().then(()=>loadRels()).then(()=>{loadState();loadLog()});connect();setInterval(loadAgent,60000);
+}
+</script></body></html>
