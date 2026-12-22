@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Folder Sync Classic</title>
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg-outer); /* theme */
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 24px;
+  }
+  .web-tabs { max-width: 1200px; margin: 0 auto 14px; display: flex; gap: 6px; border-bottom: 1px solid #334155; }
+  .web-tabs a { padding: 9px 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; color: #9ca3af; text-decoration: none; font-size: 13px; font-weight: 700; }
+  .web-tabs a[aria-current="page"] { background: #111827; color: #f9fafb; border-color: #334155; }
+
+  .bg-anim, .blob { display: none; }
+
+  .app {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    background: var(--app-bg); /* theme */
+    border-radius: 20px;
+    /* bevelled outer periphery */
+    border: 1px solid var(--app-border);
+    box-shadow:
+      0 0 0 4px #0b1220, /* outer dark ring */
+      0 0 0 5px #1e293b, /* subtle bevel highlight */
+      inset 0 2px 0 rgba(255,255,255,0.06), /* top inner highlight */
+      inset 0 -3px 8px rgba(0,0,0,0.8), /* bottom inner depth */
+      0 20px 40px rgba(0,0,0,0.6),
+      0 0 45px rgba(250, 204, 21, 0.18); /* UNO yellow glow */
+    position: relative;
+  }
+
+  header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+  }
+  .logo { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,.15); background: transparent; }
+  .logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  h1 { margin: 0; font-weight: 800; font-size: 24px; color: var(--text-heading); letter-spacing: -.2px; }
+  .subtitle { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+
+  .warning {
+    display: flex; gap: 8px; align-items: flex-start;
+    background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+    padding: 10px 12px; border-radius: 6px; font-size: 13px; margin: 12px 0 14px;
+  }
+  .warning.hidden { display: none; }
+
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr } }
+
+  .card {
+    background: var(--card-bg); /* theme */
+    border: 1px solid var(--card-border); /* theme */
+    border-radius: 8px;
+    padding: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); /* subtle top bevel */
+  }
+  .card h2 {
+    margin: 0 0 6px; font-size: 15px; font-weight: 700; color: var(--accent);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .muted { color: #ffffff; font-size: 12px; opacity: 0.85; }
+
+  label { display: block; font-size: 12px; color: #ffffff; margin: 12px 0 5px; font-weight: 600; opacity: 0.9; }
+  input[type="text"], select, textarea {
+    width: 100%; padding: 8px 10px; border-radius: 4px;
+    background: #ffffff; border: 1px solid #d1d5db;
+    color: #111827; font-size: 14px; outline: none;
+  }
+  input::placeholder, textarea::placeholder { color: #9ca3af; }
+  input:focus, select:focus, textarea:focus {
+    border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15);
+  }
+  textarea { min-height: 70px; resize: vertical; }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 0 0 auto; }
+
+  .btn {
+    padding: 7px 12px; border-radius: 5px; border: 1px solid transparent; cursor: pointer;
+    font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+    transition: background .15s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: #1d4ed8; color: white; border-color: #1d4ed8; }
+  .btn-primary:hover { background: #1e40af; }
+  .btn-ghost { background: #ffffff; border: 1px solid #d1d5db; color: #111827; }
+  .btn-ghost:hover { background: #f9fafb; }
+  .btn-danger { background: #ffffff; border: 1px solid #fca5a5; color: #b91c1c; }
+  .btn-danger:hover { background: #fef2f2; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+
+  .list { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }
+  .rel {
+    padding: 8px 10px; border-radius: 4px; background: #0f172a;
+    border: 1px solid var(--app-border); cursor: pointer; border-left: 4px solid transparent;
+  }
+  .rel:hover { background: #1e293b; }
+  .rel.active { background: #1e3a8a; border-color: #3b82f6; border-left-color: #60a5fa; }
+  .rel .name { font-weight: 600; font-size: 13px; color: #ffffff; }
+  .rel .meta { font-size: 11px; color: #ffffff; opacity: 0.8; margin-top: 2px; }
+
+  .folder-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 8px; }
+  @media(max-width:640px){ .folder-picker{ grid-template-columns: 1fr } }
+  .folder {
+    background: #0f172a; border: 1px dashed #475569;
+    border-radius: 6px; padding: 18px 12px; text-align: center;
+  }
+  .folder.has { border-style: solid; border-color: #60a5fa; background: #1e293b; }
+  .folder .icon { font-size: 24px; }
+  .folder-name { font-weight: 600; margin-top: 6px; font-size: 12px; color: #ffffff; word-break: break-all; opacity: 0.9; }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; background: #1e293b; border: 1px solid #475569; font-size: 11px; color: #ffffff; }
+
+  .notice {
+    display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 6px;
+    font-size: 13px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; margin: 8px 0;
+  }
+  .summary { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; padding: 8px; background: #0f172a; border: 1px solid var(--app-border); border-radius: 6px; }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: .2px; text-transform: uppercase; border: 1px solid transparent;
+  }
+  .b-copy { background: #1e3a8a; color: #93c5fd; border-color: #3b82f6; }
+  .b-update { background: #164e63; color: #67e8f9; border-color: #0891b2; }
+  .b-mkdir { background: #4c1d95; color: #c4b5fd; border-color: #7c3aed; }
+  .b-delete { background: #7f1d1d; color: #fca5a5; border-color: #dc2626; }
+  .b-skip { background: #1f2937; color: #d1d5db; border-color: #374151; }
+
+  .results { max-height: 380px; overflow: auto; border: 1px solid var(--app-border); border-radius: 6px; background: #0b1220; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 8px; color: #ffffff; font-weight: 600; border-bottom: 1px solid #334155; position: sticky; top: 0; background: #1e293b; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; opacity: 0.9; }
+  td { padding: 8px; border-bottom: 1px solid #1e293b; vertical-align: top; color: #e5e7eb; }
+  tr:hover td { background: #1e293b; }
+  .path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; color: #ffffff; }
+  .tiny { font-size: 11px; color: #ffffff; opacity: 0.75; margin-top: 6px; }
+
+  .toast-wrap { position: fixed; bottom: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: #ffffff; border: 1px solid #e5e7eb;
+    padding: 10px 12px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.1);
+    min-width: 240px; max-width: 340px; display: flex; gap: 8px; align-items: flex-start;
+    animation: slide .2s ease; font-size: 13px; color: #111827;
+  }
+  @keyframes slide { from{ transform: translateY(6px); opacity: 0 } to{ transform: translateY(0); opacity: 1 } }
+  .toast.ok { border-left: 3px solid #10b981; }
+  .toast.err { border-left: 3px solid #ef4444; }
+  .toast.info { border-left: 3px solid #3b82f6; }
+
+  .tiny { font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.4; opacity:1; }
+  .empty { padding: 28px; text-align: center; color: var(--text-muted); font-size: 13px; }
+  .b-move { background:#14532d; color:#86efac; border-color:#22c55e; }
+  .b-conflict { background:#78350f; color:#fcd34d; border-color:#f59e0b; }
+  .why { font-size:12px; opacity:.85; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible { outline:2px solid #facc15; outline-offset:2px; }
+  td input[type=checkbox]{ width:16px; height:16px; }
+
+  .progress-wrap {
+    position: relative; height: 22px; background: var(--card-bg); border: 1px solid var(--app-border);
+    border-radius: 6px; overflow: hidden; margin: 8px 0 4px; display: none;
+  }
+  .progress-bar {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #1d4ed8);
+    transition: width .2s ease;
+  }
+  .progress-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: var(--text-heading); text-shadow:0 0 3px rgba(0,0,0,.6); pointer-events: none;
+  }
+
+
+  /* ===== THEME SYSTEM ===== */
+  :root {
+    --bg-outer: #020617;
+    --app-bg: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    --app-border: #334155;
+    --card-bg: #111827;
+    --card-border: #334155;
+    --text-primary: #e5e7eb;
+    --text-heading: #f9fafb;
+    --text-muted: #9ca3af;
+    --accent: #60a5fa;
+    --accent-2: #facc15;
+  }
+
+.treeview details { margin-left: 14px; }
+  .treeview summary { cursor:pointer; padding:3px 0; font-size:13px; }
+  .treeview .trow { display:flex; gap:8px; align-items:center; padding:2px 0 2px 16px; font-size:13px; }
+  .treeview .tch { border-left:1px dashed rgba(148,163,184,.4); margin-left:6px; }
+  .treeview .trow .why { margin-left:auto; max-width:45%; text-align:right; }
+  .treeview input[type=checkbox] { width:15px; height:15px; }
+  .treeview .tmuted { opacity:.7; font-size:11px; margin-left:6px; }
+  /* ===== Default theme: Rainbow Dark ===== */
+  :root { --rainbow: linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#ec4899); }
+  html:not([data-theme]) .app {
+    border: 2px solid transparent;
+    background: linear-gradient(180deg,#1e293b 0%,#0f172a 100%) padding-box, var(--rainbow) border-box;
+    box-shadow: 0 20px 40px rgba(0,0,0,.6), 0 0 36px rgba(139,92,246,.25), 0 0 36px rgba(6,182,212,.15);
+  }
+  html:not([data-theme]) h1 { background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  html:not([data-theme]) .card {
+    border: 1px solid transparent;
+    background: linear-gradient(var(--card-bg),var(--card-bg)) padding-box, var(--rainbow) border-box;
+  }
+  html:not([data-theme]) aside.card h2 { color: #22d3ee; }
+  html:not([data-theme]) section.card h2 { color: #c084fc; }
+  html:not([data-theme]) .btn-primary { background: linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899); border-color: transparent; }
+  html:not([data-theme]) .btn-primary:hover { filter: brightness(1.15); background: linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899); }
+  html:not([data-theme]) .rel.active { background:#1e1b4b; border-color:#8b5cf6; border-left-color:#22c55e; }
+  html:not([data-theme]) .folder.has { border-color:#22c55e; }
+  html:not([data-theme]) .progress-bar { background: linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#06b6d4,#3b82f6,#8b5cf6,#ec4899,#ef4444); background-size: 200% 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-theme]) .progress-bar { animation: rbshift 3s linear infinite; }
+    @keyframes rbshift { to { background-position: 200% 0; } }
+  }
+
+  /* Theme 1: Balabolka Dark (from your first screenshot) */
+  [data-theme="balabolka-dark"] {
+    --bg-outer: #2b2b2b;
+    --app-bg: #3c3f41;
+    --app-border: #555555;
+    --card-bg: #313335;
+    --card-border: #5a5a5a;
+    --text-primary: #d4d4d4;
+    --text-heading: #ffffff;
+    --text-muted: #a0a0a0;
+    --accent: #4a90d9;
+    --accent-2: #888888;
+  }
+  [data-theme="balabolka-dark"] body { background: var(--bg-outer); }
+  [data-theme="balabolka-dark"] .app {
+    background: var(--app-bg);
+    border: 1px solid var(--app-border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 4px rgba(0,0,0,0.5), 0 8px 20px rgba(0,0,0,0.6);
+  }
+  [data-theme="balabolka-dark"] .card { background: var(--card-bg); border-color: var(--card-border); }
+  [data-theme="balabolka-dark"] h1 { color: var(--text-heading); }
+  [data-theme="balabolka-dark"] .card h2 { color: var(--accent); }
+
+  /* Theme 2: Balabolka Light (from your second screenshot) */
+  [data-theme="balabolka-light"] {
+    --bg-outer: #d6e0ea;
+    --app-bg: #eef3f9;
+    --app-border: #a5b3c5;
+    --card-bg: #f8fafc;
+    --card-border: #cbd5e1;
+    --text-primary: #1f2937;
+    --text-heading: #0f172a;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --accent-2: #0ea5e9;
+  }
+  [data-theme="balabolka-light"] body { background: var(--bg-outer); color: #1f2937; }
+  [data-theme="balabolka-light"] .app {
+    background: var(--app-bg);
+    border: 1px solid var(--app-border);
+    box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(0,0,0,0.1);
+  }
+  [data-theme="balabolka-light"] .card { background: var(--card-bg); border-color: var(--card-border); box-shadow: inset 0 1px 0 #fff; }
+  [data-theme="balabolka-light"] h1, [data-theme="balabolka-light"] .rel .name { color: var(--text-heading); }
+  [data-theme="balabolka-light"] .card h2 { color: var(--accent); }
+  [data-theme="balabolka-light"] .muted, [data-theme="balabolka-light"] label { color: var(--text-muted); }
+  [data-theme="balabolka-light"] .rel, [data-theme="balabolka-light"] .folder, [data-theme="balabolka-light"] .results { background: #ffffff; border-color: #d1d5db; color: #1f2937; }
+  [data-theme="balabolka-light"] td { color: #374151; border-bottom-color: #e5e7eb; }
+  [data-theme="balabolka-light"] th { background: #f1f5f9; color: #475569; border-bottom-color: #cbd5e1; }
+
+  /* Theme 3: Pink (lighter - using #FF3399 and #FF99FF with white) */
+  [data-theme="pink"] {
+    --bg-outer: #fff5fb;
+    --app-bg: linear-gradient(180deg, #ffffff 0%, #ffe4f4 100%);
+    --app-border: #FF99FF;
+    --card-bg: #ffffff;
+    --card-border: #FF3399;
+    --text-primary: #4a044e;
+    --text-heading: #FF3399;
+    --text-muted: #c0267a;
+    --accent: #FF3399;
+    --accent-2: #FF99FF;
+  }
+  [data-theme="pink"] body { background: var(--bg-outer); color: #3f0a3d; }
+  [data-theme="pink"] .app {
+    background: var(--app-bg);
+    border: 1px solid var(--app-border);
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 4px #ffe4f4, 0 8px 24px rgba(255,51,153,0.15), 0 0 35px rgba(255,153,255,0.25);
+  }
+  [data-theme="pink"] .card { background: var(--card-bg); border-color: var(--card-border); box-shadow: inset 0 1px 0 #fff; }
+  [data-theme="pink"] .card h2 { color: var(--accent); }
+  [data-theme="pink"] h1 { color: var(--text-heading); }
+  [data-theme="pink"] .subtitle, [data-theme="pink"] label, [data-theme="pink"] .muted { color: var(--text-muted); }
+  [data-theme="pink"] .btn-primary { background: #FF3399; border-color: #FF3399; color: white; }
+  [data-theme="pink"] .btn-primary:hover { background: #e60073; border-color: #e60073; }
+  [data-theme="pink"] .btn-ghost { background: #fff0f8; border: 1px solid #FF99FF; color: #a21c5f; }
+  [data-theme="pink"] .btn-ghost:hover { background: #ffe4f4; }
+  [data-theme="pink"] .btn-danger { background: #fff; border-color: #FF99FF; color: #c0267a; }
+  [data-theme="pink"] .btn-danger:hover { background: #ffe4f4; }
+
+  /* FIX: relationships were invisible because .name/.meta stayed white on white */
+  [data-theme="pink"] .list { background: transparent; }
+  [data-theme="pink"] .rel {
+    background: #ffffff;
+    border-color: #FF99FF;
+    border-left-width: 4px;
+    color: #4a044e;
+  }
+  [data-theme="pink"] .rel:hover { background: #fff0f8; border-color: #FF99FF; }
+  [data-theme="pink"] .rel.active {
+    background: #FF3399;
+    border-color: #FF3399;
+    border-left-color: #7a0a3e;
+  }
+  [data-theme="pink"] .rel .name { color: #4a044e !important; }
+  [data-theme="pink"] .rel .meta { color: #c0267a !important; opacity: 1; }
+  [data-theme="pink"] .rel.active .name,
+  [data-theme="pink"] .rel.active .meta { color: #ffffff !important; }
+
+  [data-theme="pink"] .folder, [data-theme="pink"] .results, [data-theme="pink"] .dropzone {
+    background: #ffffff; border-color: #ffd6ed; color: #4a044e;
+  }
+  [data-theme="pink"] .folder.has { background: #ffe4f4; border-color: #FF3399; }
+  [data-theme="pink"] .folder-name { color: #4a044e !important; opacity: 1; }
+  [data-theme="pink"] th { background: #ffe4f4; color: #9d174d; border-bottom-color: #FF99FF; }
+  [data-theme="pink"] td { color: #5b215b; border-bottom-color: #ffe4f4; }
+  [data-theme="pink"] input[type="text"], [data-theme="pink"] select, [data-theme="pink"] textarea { background: #ffffff; border-color: #FF99FF; color: #4a044e; }
+  [data-theme="pink"] input:focus, [data-theme="pink"] select:focus, [data-theme="pink"] textarea:focus { border-color: #FF3399; box-shadow: 0 0 0 3px rgba(255,51,153,.18); }
+
+</style>
+</head>
+<body>
+<nav class="web-tabs" aria-label="Folder Sync navigation">
+  <a href="./">Agent Sync</a>
+  <a href="./classic.html" aria-current="page">Classic scan</a>
+</nav>
+<div class="bg-anim"></div>
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+<div class="blob b3"></div>
+
+<div class="app">
+  <header>
+    <div class="logo"><img src="data:image/jpeg;base64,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" alt="Fsync"></div>
+    <div>
+      <h1>Folder Sync — mate</h1>
+      <div class="subtitle">Colorful, local-first folder syncing. Files never leave your device ✨</div>
+    </div>
+    <div style="margin-left:auto; display:flex; align-items:center; gap:8px">
+      <label for="theme-select" style="font-size:12px; color:var(--text-muted); margin:0">Skin:</label>
+      <select id="theme-select" style="padding:6px 8px; border-radius:6px; background:#0f172a; color:#e5e7eb; border:1px solid #334155; font-size:12px">
+        <option value="default">Rainbow Dark (default)</option>
+        <option value="balabolka-dark">Balabolka Dark</option>
+        <option value="balabolka-light">Balabolka Light</option>
+        <option value="pink">Pink Light</option>
+      </select>
+    </div>
+  </header>
+
+  <div id="no-support" class="warning hidden">
+    ⚠️ Your browser doesn't support the File System Access API. Use Chrome, Edge, or Arc on desktop. On mobile, pick a desktop browser.
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: Relationships -->
+    <aside class="card">
+      <h2>📁 Relationships</h2>
+      <p class="muted">Save presets locally. They’ll be here next time.</p>
+
+      <label>Name</label>
+      <input id="rel-name" type="text" placeholder="e.g., Photos Backup" />
+
+      <label>Mode</label>
+      <select id="rel-mode">
+        <option value="one-a-b">One-way A → B (copy only)</option>
+        <option value="one-a-b-mirror">One-way A → B (mirror)</option>
+        <option value="one-b-a">One-way B → A (copy only)</option>
+        <option value="one-b-a-mirror">One-way B → A (mirror)</option>
+        <option value="two-merge">Two-way Merge (accumulate - keep all)</option>
+        <option value="two-mirror">Two-way Mirror (propagate deletions)</option>
+      </select>
+
+      <label>Excludes <span class="muted">(comma separated globs)</span></label>
+      <textarea id="rel-excludes" placeholder=".DS_Store, Thumbs.db, *.tmp, .git"></textarea>
+
+      <div class="row" style="margin-top:12px">
+        <button id="btn-save" class="btn btn-primary">💾 Save</button>
+        <button id="btn-new" class="btn btn-ghost">✨ New</button>
+        <button id="btn-del" class="btn btn-danger">🗑️ Delete</button>
+      </div>
+
+      <div class="list" id="rel-list"></div>
+      <div class="tiny">Tip: relationships are stored in localStorage only on this browser.</div>
+    </aside>
+
+    <!-- RIGHT: Workspace -->
+    <section class="card">
+      <h2>⚡ Workspace</h2>
+      <p class="muted">Pick folders A and B. <strong>Folders are remembered per relationship; after a restart click Reconnect to re-grant access (browser security).</strong></p>
+      <div class="tiny" style="margin-top:-4px">Tip: Chrome remembers the last location, so the picker will open right where you left off.</div>
+      <div class="tiny">⚠️ Chrome refuses top-level protected folders (Documents, Desktop, Downloads, your user folder, drive roots, system folders). Choose or create a <strong>subfolder inside them</strong>, e.g. <em>Documents/Sync</em>.</div>
+
+      <div class="folder-picker">
+        <div class="folder" id="box-a">
+          <div class="icon">📂</div>
+          <button id="pick-a" class="btn btn-ghost" style="margin-top:8px">Choose Folder A</button>
+          <div id="name-a" class="folder-name">Not chosen</div>
+        </div>
+        <div class="folder" id="box-b">
+          <div class="icon">📁</div>
+          <button id="pick-b" class="btn btn-ghost" style="margin-top:8px">Choose Folder B</button>
+          <div id="name-b" class="folder-name">Not chosen</div>
+        </div>
+      </div>
+
+      <div class="notice">
+        🔒 <div><strong>Local only.</strong> We read and write directly on your device using the File System Access API. Nothing is uploaded anywhere.</div>
+      </div>
+
+      <div class="actions">
+        <button id="btn-dry" class="btn btn-primary" disabled>🔍 Dry Run</button>
+        <button id="btn-sync" class="btn btn-ghost" disabled>⚡ Sync Now</button>
+        <button id="btn-pause" class="btn btn-ghost" disabled>⏸️ Pause</button>
+        <button id="btn-cancel" class="btn btn-danger" disabled>⏹️ Cancel</button>
+        <button id="btn-deletes" class="btn btn-ghost" disabled title="Preview only files that will be deleted">🗑️ Check Deletes</button>
+        <button id="btn-undo" class="btn btn-ghost" disabled title="Restore files from the last sync">↩️ Undo last sync</button>
+        <button id="btn-reconnect" class="btn btn-primary" style="display:none">🔌 Reconnect folders</button>
+        <span id="mode-pill" class="pill" style="display:none"></span>
+      </div>
+      <div class="row tiny" style="align-items:center;margin:0 0 6px">
+        <label style="display:inline-flex;gap:6px;margin:0;align-items:center"><input type="checkbox" id="chk-trash" checked> Keep overwritten/deleted files in .foldersync-trash</label>
+        <label style="display:inline-flex;gap:6px;margin:0;align-items:center"><input type="checkbox" id="chk-verify" checked> Verify after copy</label>
+        <label style="display:inline-flex;gap:6px;margin:0;align-items:center"><input type="checkbox" id="chk-awake" checked> Keep screen awake while syncing</label>
+        <label style="display:inline-flex;gap:6px;margin:0;align-items:center"><input type="checkbox" id="chk-rescan"> Re-scan after sync</label>
+        <label style="display:inline-flex;gap:6px;margin:0;align-items:center">Speed
+          <select id="throttle" style="width:auto;padding:3px 6px;font-size:12px"><option value="0">Full speed</option><option value="20000000">Gentle (~20 MB/s)</option><option value="5000000">Light (~5 MB/s)</option></select></label>
+      </div>
+      <div id="hint" class="tiny" role="status"></div>
+      <div id="est" class="tiny" role="status"></div>
+      <div id="fail-box" class="tiny" role="alert"></div>
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-bar" id="progress-bar"></div>
+        <div class="progress-text" id="progress-text">0%</div>
+      </div>
+
+
+      <div class="summary" id="summary" style="display:none">
+        <span class="badge b-copy">COPY <span id="c-copy" style="margin-left:6px">0</span></span>
+        <span class="badge b-update">UPDATE <span id="c-update" style="margin-left:6px">0</span></span>
+        <span class="badge b-mkdir">MKDIR <span id="c-mkdir" style="margin-left:6px">0</span></span>
+        <span class="badge b-delete">DELETE <span id="c-delete" style="margin-left:6px">0</span></span>
+        <span class="badge b-move">MOVE <span id="c-move" style="margin-left:6px">0</span></span>
+        <span class="badge b-conflict">CONFLICT <span id="c-conflict" style="margin-left:6px">0</span></span>
+        <span class="badge b-skip">SKIP <span id="c-skip" style="margin-left:6px">0</span></span>
+      </div>
+
+      <div class="row" style="gap:6px;margin:6px 0;align-items:center">
+        <button class="btn btn-ghost" id="v-table" aria-pressed="true">📋 Table</button>
+        <button class="btn btn-ghost" id="v-tree" aria-pressed="false">🌳 Tree</button>
+        <button class="btn btn-ghost" id="v-pop" title="Open the tree in its own window">⧉ Pop out</button>
+      </div>
+      <div class="results" id="table-box">
+        <table>
+          <thead>
+            <tr><th style="width:28px"><input type="checkbox" id="chk-all" checked aria-label="Select all"></th><th style="width:90px">Action</th><th>Path</th><th style="width:130px">Details</th><th style="width:200px">Why</th></tr>
+          </thead>
+          <tbody id="results-body">
+            <tr><td colspan="5"><div class="empty">Pick folders and run a Dry Run to preview changes 🌱</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="results" id="tree-box" style="display:none;padding:8px">
+        <div class="row" style="gap:6px;margin-bottom:6px"><button class="btn btn-ghost" id="t-exp">Expand all</button><button class="btn btn-ghost" id="t-col">Collapse all</button></div>
+        <div id="tree-inline" class="treeview"></div>
+      </div>
+
+      <div class="tiny">Modes:
+        <strong>copy only</strong> adds/updates; <strong>mirror</strong> also deletes extras;
+        <strong>merge</strong> keeps everything both ways; <strong>two-mirror</strong> also propagates deletions (a file removed on one side since the last sync is removed on the other; new files are copied). Both-changed files become conflicts you resolve per row.
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const relName = $('#rel-name'), relMode = $('#rel-mode'), relEx = $('#rel-excludes');
+  const list = $('#rel-list'), btnSave = $('#btn-save'), btnNew = $('#btn-new'), btnDel = $('#btn-del');
+  const pickA = $('#pick-a'), pickB = $('#pick-b'), nameA = $('#name-a'), nameB = $('#name-b'), boxA = $('#box-a'), boxB = $('#box-b');
+  const btnDry = $('#btn-dry'), btnSync = $('#btn-sync'), btnPause = $('#btn-pause'), btnCancel = $('#btn-cancel'), btnDeletes = $('#btn-deletes'), resultsBody = $('#results-body'), summary = $('#summary');
+  const modePill = $('#mode-pill');
+  const c = { copy: $('#c-copy'), update: $('#c-update'), mkdir: $('#c-mkdir'), delete: $('#c-delete'), skip: $('#c-skip'), conflict: $('#c-conflict'), move: $('#c-move') };
+  const progressWrap = $('#progress-wrap'), progressBar = $('#progress-bar'), progressText = $('#progress-text');
+  const badgeUpdate = document.querySelector('.b-update');
+  if (badgeUpdate) { badgeUpdate.style.cursor = 'pointer'; badgeUpdate.title = 'Click to skip/restore all UPDATEs'; }
+
+  let relationships = JSON.parse(localStorage.getItem('folderSync.relationships') || '[]');
+  let currentId = null;
+  let dirA = null, dirB = null;
+  let lastActions = [];
+  let isPaused = false; let isCancelled = false;
+  let scanning=false, busy=false, scanned=false, manifest={}, hasUndo=false, viewLimit=500, viewFilter=null;
+  const ALWAYS_SKIP=new Set(['System Volume Information','$RECYCLE.BIN','.Trashes','.Trash','.Spotlight-V100','.fseventsd','desktop.ini','Thumbs.db','.DS_Store']);
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  let onBytes=null;
+  const FILE_COST=65536; // each action costs its bytes plus a fixed per-file overhead
+  const costOf=a=>{ let s=0; if(['COPY','UPDATE','CONFLICT','MOVE'].includes(a.type)){ const src=a.source||(a.choice==='B'?'B':'A'); const st=a.ss&&a.ss[src]; s=st?st[0]:0; } return s+FILE_COST; };
+  const fmtT=s=>{ s=Math.max(0,Math.round(s)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h?`${h}h ${m}m`:m?`${m}m ${x}s`:`${x}s`; };
+  const fmtB=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':b>=1e3?Math.round(b/1e3)+' KB':b+' B';
+  async function updateEstimate(){
+    const el=$('#est'); const act=lastActions.filter(isActive);
+    if(!act.length||busy){ if(!busy) el.textContent=''; return; }
+    let cost=0; act.forEach(a=>cost+=costOf(a)); const bytes=cost-act.length*FILE_COST;
+    let rate=(await kvGet('rate'))||0; const thr=+$('#throttle').value; if(thr) rate=rate?Math.min(rate,thr):thr;
+    el.textContent = rate ? `⏱️ Estimated ~${fmtT(cost/rate)} for ${act.length} changes (${fmtB(bytes)}) — based on your previous syncs` : `Plan: ${act.length} changes, ${fmtB(bytes)} — a time estimate appears after your first sync`;
+  }
+  function friendly(e){
+    const n=e&&e.name, m=(e&&e.message)||'';
+    if(n==='NoModificationAllowedError'||n==='InvalidStateError'||n==='NotReadableError') return 'File is open or locked by another program (e.g. Word/Excel/OneDrive) — close it and sync again';
+    if(n==='NotAllowedError') return 'Permission lost — click Reconnect folders';
+    if(n==='SecurityError') return 'Blocked by the browser (protected or system file)';
+    if(n==='QuotaExceededError') return 'Disk is full';
+    if(n==='TypeError') return 'Invalid file name for this system';
+    return m||n||'Unknown error';
+  }
+  async function withRetry(fn){ for(let i=0;;i++){ try{ return await fn(); }catch(e){ if(i<2 && ['NoModificationAllowedError','InvalidStateError','NotReadableError'].includes(e.name)){ await sleep(700); continue; } throw e; } } }
+  let wake=null;
+  async function acquireWake(){ if(!$('#chk-awake').checked||!('wakeLock' in navigator)) return; try{ wake=await navigator.wakeLock.request('screen'); }catch{} }
+  function releaseWake(){ try{ wake&&wake.release(); }catch{} wake=null; }
+  document.addEventListener('visibilitychange',()=>{ if(busy&&document.visibilityState==='visible'&&(!wake||wake.released)) acquireWake(); });
+  function showFails(f){
+    const box=$('#fail-box'); box.textContent=''; if(!f.length) return;
+    const h=document.createElement('div'); h.style.cssText='color:#fca5a5;font-weight:700'; h.textContent=`${f.length} item(s) could not be synced:`; box.appendChild(h);
+    f.slice(0,20).forEach(x=>{ const d=document.createElement('div'); d.className='path'; d.textContent=`${x.path} — ${x.reason}`; box.appendChild(d); });
+    if(f.length>20){ const d=document.createElement('div'); d.textContent=`…and ${f.length-20} more (see console)`; box.appendChild(d); }
+  }
+  const TRASH='.foldersync-trash', pending={A:null,B:null}, TOL=10000;
+  const btnUndo=$('#btn-undo'), btnRe=$('#btn-reconnect');
+
+  const MODE_LABEL = {
+    'one-a-b': 'A → B (copy)',
+    'one-a-b-mirror': 'A → B (mirror)',
+    'one-b-a': 'B → A (copy)',
+    'one-b-a-mirror': 'B → A (mirror)',
+    'two-merge': 'Two-way Merge',
+    'two-mirror': 'Two-way Mirror'
+  };
+  const MODE_CLASS = {
+    'one-a-b':'rel-one-a-b','one-a-b-mirror':'rel-one-a-b-mirror',
+    'one-b-a':'rel-one-b-a','one-b-a-mirror':'rel-one-b-a-mirror',
+    'two-merge':'rel-two-merge','two-mirror':'rel-two-mirror'
+  };
+
+  // Support check
+  if (!('showDirectoryPicker' in window)) {
+    $('#no-support').classList.remove('hidden');
+    pickA.disabled = true; pickB.disabled = true;
+  }
+
+
+  function setProgress(pct, label){
+    progressWrap.style.display = pct==null ? 'none' : 'block';
+    if(pct!=null){
+      const v = Math.max(0, Math.min(100, Math.round(pct)));
+      progressBar.style.width = v + '%';
+      progressText.textContent = label || (v + '%');
+    }
+  }
+
+  function toast(msg, type='info', ms=3500) {
+    const wrap = $('#toasts');
+    const el = document.createElement('div');
+    el.className = `toast ${type==='ok'?'ok':type==='err'?'err':'info'}`;
+    const ic=document.createElement('div'); ic.style.cssText='font-size:18px;line-height:1'; ic.textContent=type==='ok'?'✅':type==='err'?'⚠️':'💡';
+    const tx=document.createElement('div'); tx.style.fontSize='13px'; tx.textContent=msg; el.append(ic,tx);
+    wrap.appendChild(el);
+    setTimeout(()=>{ el.style.opacity='0'; el.style.transform='translateX(12px)'; setTimeout(()=>el.remove(), 200)}, ms);
+  }
+
+  function saveRels() { localStorage.setItem('folderSync.relationships', JSON.stringify(relationships)); }
+  function renderRels() {
+    list.innerHTML = '';
+    if (!relationships.length) {
+      list.innerHTML = `<div class="empty">No relationships yet. Create one above ☝️</div>`;
+      return;
+    }
+    relationships.forEach(r => {
+      const div = document.createElement('div');
+      div.className = `rel ${MODE_CLASS[r.mode]||''} ${r.id===currentId?'active':''}`;
+      div.innerHTML = `<div class="name">${escape(r.name||'Untitled')}</div>
+        <div class="meta"><span>${MODE_LABEL[r.mode]}</span> • <span>${(r.excludes||'').split(',').map(s=>s.trim()).filter(Boolean).length} excludes</span></div>`;
+      div.onclick = () => selectRel(r.id);
+      list.appendChild(div);
+    });
+  }
+  function selectRel(id) {
+    const r=relationships.find(x=>x.id===id); if(!r) return;
+    currentId=id; relName.value=r.name; relMode.value=r.mode; relEx.value=r.excludes||'';
+    clearPlan(); renderRels(); updateModePill(); loadHandles(id); updUndo(); validateReady();
+  }
+  function clearForm() { currentId=null; relName.value=''; relMode.value='one-a-b'; relEx.value='.DS_Store, Thumbs.db, desktop.ini, ~$*, *.tmp'; clearPlan(); renderRels(); updateModePill(); updUndo(); validateReady(); }
+  function clearPlan(){ lastActions=[]; scanned=false; viewFilter=null; btnDeletes.textContent='🗑️ Check Deletes'; renderActions(); }
+  function setDir(w,h){ if(w==='A'){dirA=h; nameA.textContent=h?h.name:'Not chosen'; boxA.classList.toggle('has',!!h);} else {dirB=h; nameB.textContent=h?h.name:'Not chosen'; boxB.classList.toggle('has',!!h);} }
+  // ---- IndexedDB (folder handles, sync manifest, undo log)
+  const idb=new Promise((res,rej)=>{ const q=indexedDB.open('folderSync',1); q.onupgradeneeded=()=>q.result.createObjectStore('kv'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
+  async function kv(mode,fn){ const db=await idb; return new Promise((res,rej)=>{ const t=db.transaction('kv',mode); const r=fn(t.objectStore('kv')); t.oncomplete=()=>res(r&&r.result); t.onerror=()=>rej(t.error); }); }
+  const kvGet=k=>Promise.race([kv('readonly',s=>s.get(k)), new Promise(r=>setTimeout(()=>r(undefined),3000))]).catch(()=>undefined);
+  const kvSet=(k,v)=>Promise.race([kv('readwrite',s=>s.put(v,k)), new Promise(r=>setTimeout(r,5000))]).catch(()=>{});
+  function persistHandles(){ if(!currentId) return; if(dirA) kvSet(`handle:${currentId}:A`,dirA); if(dirB) kvSet(`handle:${currentId}:B`,dirB); }
+  async function loadHandles(id){
+    pending.A=pending.B=null; setDir('A',null); setDir('B',null); validateReady();
+    for(const w of ['A','B']){ const h=await kvGet(`handle:${id}:${w}`); if(currentId!==id) return; if(!h) continue;
+      try{ if(await h.queryPermission({mode:'readwrite'})==='granted') setDir(w,h); else pending[w]=h; }catch{ pending[w]=h; } }
+    validateReady();
+  }
+  async function updUndo(){ const id=currentId; hasUndo=!!(id && await kvGet('lastrun:'+id)); validateReady(); }
+  btnRe.onclick=async()=>{ for(const w of ['A','B']){ const h=pending[w]; if(h && await verifyPerm(h)){ setDir(w,h); pending[w]=null; } } validateReady(); };
+
+  btnSave.onclick = () => {
+    const name = relName.value.trim() || 'Untitled';
+    const mode = relMode.value; const excludes = relEx.value.trim();
+    if (currentId) {
+      const r = relationships.find(x=>x.id===currentId); Object.assign(r, {name, mode, excludes});
+    } else {
+      const id = 'r_'+Date.now();
+      relationships.unshift({id, name, mode, excludes}); currentId=id;
+    }
+    saveRels(); renderRels(); persistHandles(); toast('Relationship saved','ok'); updateModePill(); validateReady();
+  };
+  btnNew.onclick = clearForm;
+  btnDel.onclick = () => {
+    if (!currentId) return;
+    if (!confirm('Delete this relationship?')) return;
+    relationships = relationships.filter(x=>x.id!==currentId); saveRels(); clearForm(); toast('Deleted','info');
+  };
+
+  function updateModePill() {
+    if (!currentId) { modePill.style.display='none'; return; }
+    modePill.style.display='inline-flex'; modePill.textContent = 'Mode: ' + MODE_LABEL[relMode.value];
+  }
+
+  async function pickDir(which) {
+    try {
+      const h = await window.showDirectoryPicker({ id: which, mode: 'readwrite', startIn: 'documents' });
+      if (!(await verifyPerm(h))) throw new Error('Permission denied');
+      const other = which==='A'?dirB:dirA;
+      if (other && (await h.isSameEntry(other) || await other.resolve(h) || await h.resolve(other))) throw new Error('Folders A and B must be different and not nested inside each other.');
+      setDir(which,h); pending[which]=null; if (currentId) kvSet(`handle:${currentId}:${which}`,h);
+      clearPlan(); toast(`Folder ${which} ready`,'ok',2000); validateReady();
+    } catch(e) {
+      if (e.name==='AbortError') return;
+      if (e.name==='SecurityError' || /system files/i.test(e.message||'')) toast('Chrome blocks this folder because it is a protected location (Documents, Desktop, Downloads, user folder, drive root). Pick or create a subfolder inside it, e.g. Documents/Sync.','err',10000);
+      else toast(e.message||'Failed to pick folder','err');
+    }
+  }
+  async function verifyPerm(h){ try{ if(await h.queryPermission({mode:'readwrite'})==='granted') return true; return await h.requestPermission({mode:'readwrite'})==='granted' }catch{ return false } }
+  pickA.onclick = ()=>pickDir('A'); pickB.onclick = ()=>pickDir('B');
+
+  const isActive = a => a.type!=='SKIP' && !a.off && !(a.type==='CONFLICT' && a.choice==='skip');
+  function validateReady() {
+    const hasRel = !!relationships.find(x=>x.id===currentId);
+    const ready = hasRel && dirA && dirB && !busy;
+    btnDry.disabled = !ready;
+    btnSync.disabled = !ready || !lastActions.some(isActive);
+    btnDeletes.disabled = busy || !lastActions.some(a=>a.type==='DELETE');
+    btnUndo.disabled = busy || !hasUndo || !dirA || !dirB;
+    btnRe.style.display = (pending.A||pending.B) ? 'inline-flex' : 'none';
+    const hasUpd = lastActions.some(a=>a.type==='UPDATE');
+    if (badgeUpdate){ badgeUpdate.style.pointerEvents = (hasUpd&&!busy)?'auto':'none'; badgeUpdate.style.opacity = !hasUpd?'0.4':(lastActions.some(a=>a.type==='UPDATE'&&!a.off)?'1':'0.55'); }
+    const miss=[]; if(!hasRel) miss.push('save (or select) a relationship'); if(!dirA) miss.push('choose Folder A'); if(!dirB) miss.push('choose Folder B');
+    $('#hint').textContent = miss.length ? 'To enable Dry Run: '+miss.join(', ')+'.' : '';
+  }
+  function setBusy(b){
+    busy=b;
+    document.querySelectorAll('#pick-a,#pick-b,#btn-save,#btn-new,#btn-del,#rel-mode,#rel-excludes,#rel-name,#chk-trash,#chk-verify,#chk-all,#throttle,#chk-awake').forEach(e=>e.disabled=b);
+    list.style.pointerEvents=b?'none':''; resultsBody.style.pointerEvents=b?'none':''; renderTree();
+    validateReady();
+  }
+
+  // Excludes
+  function compileExcludes(str){
+    return str.split(',').map(s=>s.trim()).filter(Boolean).map(glob=>{
+      const esc = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+      return new RegExp('^'+esc.replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');
+    });
+  }
+  function isExcluded(path, name, regs){ return regs.some(r=>r.test(name)||r.test(path)); }
+
+  async function getAllFiles(root, excludes, tag, prog){
+    const map = new Map(); map.long = []; map.bad = []; const MAX = 240, CONC = 16;
+    const cancelErr = () => { const e = new Error('Cancelled'); e.name = 'CancelledError'; return e; };
+    const tick = () => { prog[tag]++; if ((prog.A + prog.B) % 100 === 0) progressText.textContent = `Scanning… A: ${prog.A} · B: ${prog.B} items · ${fmtT((performance.now()-prog.t0)/1000)}`; };
+    async function walk(handle, prefix){
+      const files = [], dirs = [];
+      for await (const [name, entry] of handle.entries()){
+        if (isCancelled) throw cancelErr();
+        if (name===TRASH || ALWAYS_SKIP.has(name) || name.startsWith('~$')) continue;
+        const rel = prefix ? `${prefix}/${name}` : name;
+        if (rel.length > MAX) { map.long.push(rel); continue; }
+        if (isExcluded(rel, name, excludes)) continue;
+        (entry.kind==='directory' ? dirs : files).push([rel, entry]);
+      }
+      for (let i=0; i<files.length; i+=CONC){
+        await Promise.all(files.slice(i,i+CONC).map(async ([rel, entry]) => {
+          try { const f = await entry.getFile(); map.set(rel, {kind:'file', path:rel, size:f.size, mtime:f.lastModified}); }
+          catch(e) { if (e.name!=='NotFoundError') map.bad.push({path:rel, reason:friendly(e)}); }
+          tick();
+        }));
+        if (isCancelled) throw cancelErr();
+      }
+      for (const [rel, entry] of dirs){
+        map.set(rel, {kind:'directory', path:rel}); tick();
+        try { await walk(entry, rel); }
+        catch(e) { if (e.name==='CancelledError') throw e; if (e.name!=='NotFoundError') map.bad.push({path:rel, reason:friendly(e)}); }
+      }
+    }
+    await walk(root, ''); return map;
+  }
+
+  async function getDir(root, path, create=false){
+    if(!path) return root;
+    let cur=root; for(const p of path.split('/').filter(Boolean)){ cur = await cur.getDirectoryHandle(p, {create}); }
+    return cur;
+  }
+  async function getFile(root, path){ const parts=path.split('/'); const name=parts.pop(); return (await (await getDir(root, parts.join('/'))).getFileHandle(name)).getFile(); }
+  async function digest(f){ return new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer())); }
+  async function sameContent(path){ // true/false, or null if too large to hash
+    const [fa,fb]=await Promise.all([getFile(dirA,path),getFile(dirB,path)]);
+    if (fa.size!==fb.size) return false; if (fa.size>64e6) return null;
+    const x=await digest(fa), y=await digest(fb); return x.every((v,i)=>v===y[i]);
+  }
+  async function copyFile(srcRoot, dstRoot, path, dstPath=path){
+    const file=await getFile(srcRoot,path); const parts=dstPath.split('/'); const name=parts.pop();
+    const dd=await getDir(dstRoot, parts.join('/'), true); const h=await dd.getFileHandle(name,{create:true});
+    const w=await h.createWritable();
+    try{
+      if(file.size<=8e6){ await w.write(file); }
+      else {
+        const rd=file.stream().getReader(); let n=0;
+        for(;;){
+          while(isPaused&&!isCancelled) await sleep(200);
+          if(isCancelled){ const ce=new Error('Cancelled'); ce.name='CancelledError'; throw ce; }
+          const {done,value}=await rd.read(); if(done) break;
+          await w.write(value); n+=value.length; if(onBytes) onBytes(n,file.size);
+        }
+      }
+      await w.close();
+    }catch(e){ try{await w.abort()}catch{} throw e; }
+    return file;
+  }
+  async function toTrash(root, path, stamp){
+    try{ await copyFile(root, root, path, `${TRASH}/${stamp}/${path}`); return true; }
+    catch(e){ if (e.name==='NotFoundError') return false; throw e; }
+  }
+
+  const changed=(f,rec)=>!rec || f.size!==rec[0] || Math.abs(f.mtime-rec[1])>TOL;
+
+  async function planActions(mapA, mapB, mode){
+    const acts=[], adopt=[]; let skip=0, n=0;
+    const oneWay=mode.startsWith('one'), mirror=mode.endsWith('mirror');
+    const srcSide=mode.startsWith('one-b-a')?'B':'A', dstSide=srcSide==='A'?'B':'A';
+    const M={A:mapA,B:mapB};
+    const mk=(type,path,x)=>acts.push({type,path,...x});
+    const bad=new Set();
+    for (const w of ['A','B']) for (const x of (M[w].bad||[])){ bad.add(x.path); mk('SKIP',x.path,{off:true,why:`Unreadable on ${w}: ${x.reason}`}); }
+    const isBlocked=p=>{ let s=''; for(const q of p.split('/')){ s=s?s+'/'+q:q; if(bad.has(s)) return true; } return false; };
+    async function fileState(path,a,b){
+      const m=manifest[path];
+      if (m && !m.dir){
+        const ac=changed(a,m.a), bc=changed(b,m.b);
+        if(!ac&&!bc) return ['same'];
+        if(ac&&!bc) return ['A','A changed since last sync'];
+        if(bc&&!ac) return ['B','B changed since last sync'];
+      } else if (a.size===b.size && Math.abs(a.mtime-b.mtime)<=TOL) return ['same'];
+      const eq=await sameContent(path);
+      if (eq===true){ adopt.push(path); return ['same']; }
+      if (m && !m.dir) return ['both','Both changed since last sync'];
+      return [a.mtime>=b.mtime?'A':'B', `No sync history: ${a.mtime>=b.mtime?'A':'B'} is newer`];
+    }
+    for (const path of new Set([...mapA.keys(),...mapB.keys()])){
+      if (++n%200===0) await new Promise(r=>setTimeout(r));
+      if (isBlocked(path)) continue; // never copy/delete anything we could not fully read
+      const a=mapA.get(path), b=mapB.get(path);
+      const SS={A:a&&[a.size,a.mtime],B:b&&[b.size,b.mtime]};
+      if (a&&b&&a.kind!==b.kind){ mk('SKIP',path,{off:true,why:'File/folder type mismatch — resolve manually'}); continue; }
+      if (oneWay){
+        const s=M[srcSide].get(path), d=M[dstSide].get(path);
+        if(!s){ if(mirror&&d) mk('DELETE',path,{target:dstSide,kind:d.kind,why:`Not in ${srcSide} (mirror)`}); continue; }
+        if(s.kind==='directory'){ d ? skip++ : mk('MKDIR',path,{target:dstSide,why:'Folder missing'}); continue; }
+        if(!d){ mk('COPY',path,{source:srcSide,target:dstSide,ss:SS,why:`Missing in ${dstSide}`}); continue; }
+        const [st,why]=await fileState(path,a,b);
+        if(st==='same'){ skip++; continue; }
+        if(st!==dstSide||mirror) mk('UPDATE',path,{source:srcSide,target:dstSide,ss:SS,why: st===dstSide?`${dstSide} differs — mirror restores source`:(st==='both'?'Both changed — source wins':why)});
+        else skip++;
+        continue;
+      }
+      // two-way
+      if ((a&&a.kind==='directory')||(b&&b.kind==='directory')){
+        if(a&&b){ manifest[path]={dir:1}; skip++; continue; }
+        const only=a?'A':'B', other=a?'B':'A';
+        if(mode==='two-mirror'&&manifest[path]&&manifest[path].dir) mk('DELETE',path,{target:only,kind:'directory',why:`Removed from ${other} since last sync`});
+        else mk('MKDIR',path,{target:other,why:'Folder missing'});
+        continue;
+      }
+      if (!a||!b){
+        const only=a?'A':'B', other=a?'B':'A', f=a||b, rec=manifest[path];
+        if(mode==='two-mirror'&&rec&&!rec.dir&&!changed(f,rec[only.toLowerCase()])) mk('DELETE',path,{target:only,kind:'file',why:`Deleted from ${other} since last sync`});
+        else mk('COPY',path,{source:only,target:other,ss:SS,why:(mode==='two-mirror'&&rec)?'Edited after deletion elsewhere — kept':`New in ${only}`});
+        continue;
+      }
+      const [st,why]=await fileState(path,a,b);
+      if(st==='same'){ skip++; continue; }
+      if(st==='both') mk('CONFLICT',path,{choice:'skip',ss:SS,why});
+      else mk('UPDATE',path,{source:st,target:st==='A'?'B':'A',ss:SS,why});
+    }
+    // ---- rename / move detection: a COPY into T paired with a DELETE from T of the same (unchanged) file
+    const bySize=new Map();
+    for (const d of acts.filter(x=>x.type==='DELETE'&&x.kind==='file')){ const f=M[d.target].get(d.path); if(f&&f.size>0){ if(!bySize.has(f.size)) bySize.set(f.size,[]); bySize.get(f.size).push({d,f}); } }
+    const drop=new Set(), moves=[], base=q=>q.split('/').pop();
+    for (const cp of acts.filter(x=>x.type==='COPY')){
+      const src=M[cp.source].get(cp.path); if(!src||src.size===0) continue;
+      const cands=(bySize.get(src.size)||[]).filter(({d,f})=>{
+        if(d.target!==cp.target||drop.has(d)) return false;
+        const rec=manifest[d.path], ref=rec&&rec[cp.source.toLowerCase()];
+        return ref ? (ref[0]===src.size&&Math.abs(ref[1]-src.mtime)<=TOL) : Math.abs(f.mtime-src.mtime)<=TOL;
+      });
+      if(!cands.length) continue;
+      const pick=cands.find(x=>base(x.d.path)===base(cp.path))||cands[0];
+      drop.add(pick.d); drop.add(cp);
+      moves.push({type:'MOVE',path:cp.path,from:pick.d.path,target:cp.target,source:cp.source,ss:cp.ss,why:`Renamed/moved from ${pick.d.path}`});
+    }
+    if(drop.size){ const kept=acts.filter(x=>!drop.has(x)); acts.length=0; acts.push(...kept,...moves); }
+    for (const w of ['A','B']) for (const p of (M[w].long||[])) mk('SKIP',p,{off:true,why:`Path too long (>240) on ${w} — skipped`});
+    for (const p of adopt){ const a=mapA.get(p), b=mapB.get(p); manifest[p]={a:[a.size,a.mtime],b:[b.size,b.mtime]}; }
+    return { actions:acts, skipCount:skip, adopted:adopt.length };
+  }
+
+  function updateCounts(skipCount){
+    if (skipCount!=null) window._lastSkipCount=skipCount;
+    const k={MOVE:0,COPY:0,UPDATE:0,MKDIR:0,DELETE:0,CONFLICT:0,SKIP:window._lastSkipCount||0};
+    lastActions.forEach(a=>{ k[a.type==='CONFLICT'?'CONFLICT':(isActive(a)?a.type:'SKIP')]++; });
+    c.copy.textContent=k.COPY; c.update.textContent=k.UPDATE; c.mkdir.textContent=k.MKDIR; c.delete.textContent=k.DELETE; c.conflict.textContent=k.CONFLICT; c.move.textContent=k.MOVE; c.skip.textContent=k.SKIP;
+  }
+  // ===== Tree view (inline tab + pop-out window) =====
+  let viewMode='table', treeWin=null, popRoot=null, treeIndex=[]; const openSet=new Set();
+  const tcls=t=>'b-'+t.toLowerCase();
+  function buildTree(){
+    treeIndex=[]; const mk=(name,path)=>{ const n={name,path,kids:new Map(),acts:[],act:null,id:treeIndex.length}; treeIndex.push(n); return n; };
+    const root=mk('','');
+    for(const a of lastActions){ let n=root, pth=''; n.acts.push(a);
+      for(const part of a.path.split('/')){ pth=pth?pth+'/'+part:part; let k=n.kids.get(part); if(!k){ k=mk(part,pth); n.kids.set(part,k); } k.acts.push(a); n=k; }
+      n.act=a; }
+    return root;
+  }
+  const isFolder=n=>n.kids.size>0||(n.act&&(n.act.type==='MKDIR'||n.act.kind==='directory'));
+  function nodeHtml(n){
+    const dis=busy?'disabled':'';
+    if(isFolder(n)){
+      const el=n.acts.filter(a=>a.type!=='SKIP'&&a.type!=='CONFLICT'), on=el.filter(a=>!a.off).length;
+      const st=!el.length?'':on===el.length?'checked':on===0?'':'checked data-s="mixed"';
+      const cnt={}; n.acts.filter(isActive).forEach(a=>cnt[a.type]=(cnt[a.type]||0)+1);
+      const txt=Object.entries(cnt).map(([k,v])=>`${v} ${k.toLowerCase()}`).join(', ');
+      const own=n.act?` <span class="badge ${tcls(n.act.type)}">${n.act.type}</span>`:'';
+      const open=openSet.has(n.path);
+      return `<details data-n="${n.id}" ${open?'open':''}><summary><input type="checkbox" data-f="${n.id}" ${st} ${el.length?'':'disabled'} ${dis} aria-label="Select folder"> 📁 ${escape(n.name)}${own}<span class="tmuted">${txt||'no changes'}</span></summary><div class="tch">${open?kidsHtml(n):''}</div></details>`;
+    }
+    const a=n.act, fixed=a.type==='SKIP', conf=a.type==='CONFLICT';
+    const ctl=conf?`<select data-i="${a._i}" ${dis} style="font-size:12px;padding:2px">${[['skip','Skip'],['A','Keep A'],['B','Keep B'],['both','Keep both']].map(([v,t])=>`<option value="${v}" ${a.choice===v?'selected':''}>${t}</option>`).join('')}</select>`:`<input type="checkbox" data-i="${a._i}" ${a.off?'':'checked'} ${fixed||busy?'disabled':''} aria-label="Include">`;
+    const mv=a.from?` <span class="tmuted">from ${escape(a.from)}</span>`:'';
+    return `<div class="trow" style="${!isActive(a)&&!conf?'opacity:.5':''}">${ctl}<span class="badge ${tcls(a.type)}">${a.type}</span><span class="path">${escape(n.name)}</span>${mv}<span class="why">${escape(a.why||'')}</span></div>`;
+  }
+  function kidsHtml(n){ return [...n.kids.values()].sort((x,y)=>(isFolder(y)-isFolder(x))||x.name.localeCompare(y.name)).map(nodeHtml).join(''); }
+  function fixIndet(el){ el.querySelectorAll('input[data-s="mixed"]').forEach(i=>i.indeterminate=true); }
+  function treeRoot(){ return (treeWin&&!treeWin.closed&&popRoot)?popRoot:$('#tree-inline'); }
+  function renderTree(){
+    const popped=!!(treeWin&&!treeWin.closed&&popRoot);
+    if(viewMode!=='tree'&&!popped) return;
+    const root=buildTree(), html=lastActions.length?kidsHtml(root):`<div class="empty">${scanned?'Nothing to do — folders are in sync 🎉':'Run a Dry Run to see the tree 🌳'}</div>`;
+    if(popped){
+      const th=document.documentElement.getAttribute('data-theme'); const de=treeWin.document.documentElement; th?de.setAttribute('data-theme',th):de.removeAttribute('data-theme');
+      popRoot.innerHTML=html; fixIndet(popRoot);
+      $('#tree-inline').innerHTML='<div class="empty">The tree is open in its own window. <button class="btn btn-ghost" id="t-back">Bring it back here</button></div>';
+      $('#t-back').onclick=closePop;
+    } else { $('#tree-inline').innerHTML=html; fixIndet($('#tree-inline')); }
+  }
+  function treeChange(e){
+    if(busy) return; const t=e.target;
+    if(t.dataset.f!==undefined){ const n=treeIndex[+t.dataset.f]; if(!n) return; n.acts.forEach(a=>{ if(a.type!=='SKIP'&&a.type!=='CONFLICT') a.off=!t.checked; }); }
+    else { const a=lastActions[+t.dataset.i]; if(!a) return; if(t.type==='checkbox') a.off=!t.checked; else a.choice=t.value; }
+    renderActions(); validateReady();
+  }
+  function treeToggle(e){
+    const d=e.target; if(!d.matches||!d.matches('details[data-n]')) return; const n=treeIndex[+d.dataset.n]; if(!n) return;
+    if(d.open){ openSet.add(n.path); const box=d.querySelector(':scope > .tch'); if(box&&!box.firstChild){ box.innerHTML=kidsHtml(n); fixIndet(box); } } else openSet.delete(n.path);
+  }
+  function wireTree(el){ el.addEventListener('change',treeChange); el.addEventListener('toggle',treeToggle,true); }
+  function expandAll(){ if(treeIndex.length>4000){ toast('Too many folders to expand at once — open them individually','info'); return; } treeIndex.forEach(n=>{ if(isFolder(n)) openSet.add(n.path); }); renderTree(); }
+  function setView(m){
+    viewMode=m; $('#table-box').style.display=m==='table'?'':'none'; $('#tree-box').style.display=m==='tree'?'':'none';
+    $('#v-table').setAttribute('aria-pressed',m==='table'); $('#v-tree').setAttribute('aria-pressed',m==='tree'); renderTree();
+  }
+  function popOut(){
+    if(treeWin&&!treeWin.closed){ treeWin.focus(); return; }
+    const w=window.open('','foldersync-tree','width=780,height=840'); if(!w){ toast('Popup blocked — allow popups for this page and try again','err'); return; }
+    const d=w.document; d.title='Folder Sync — Tree'; document.querySelectorAll('style').forEach(s=>d.head.appendChild(s.cloneNode(true)));
+    d.body.innerHTML='<div style="padding:12px"><div id="pop-bar" style="display:flex;gap:6px;margin-bottom:8px"></div><div id="pop-root" class="treeview"></div></div>';
+    const bar=d.getElementById('pop-bar');
+    [['Expand all',expandAll],['Collapse all',()=>{ openSet.clear(); renderTree(); }]].forEach(([t,f])=>{ const b=d.createElement('button'); b.className='btn btn-ghost'; b.textContent=t; b.onclick=f; bar.appendChild(b); });
+    treeWin=w; popRoot=d.getElementById('pop-root'); wireTree(popRoot); renderTree();
+  }
+  function closePop(){ try{ if(treeWin&&!treeWin.closed) treeWin.close(); }catch{} treeWin=null; popRoot=null; renderTree(); }
+  setInterval(()=>{ if(treeWin&&treeWin.closed){ treeWin=null; popRoot=null; renderTree(); } },1000);
+  window.addEventListener('pagehide',()=>{ try{ treeWin&&treeWin.close(); }catch{} });
+  wireTree($('#tree-inline'));
+  $('#v-table').onclick=()=>setView('table'); $('#v-tree').onclick=()=>setView('tree'); $('#v-pop').onclick=popOut;
+  $('#t-exp').onclick=expandAll; $('#t-col').onclick=()=>{ openSet.clear(); renderTree(); };
+  $('#throttle').onchange=updateEstimate;
+
+  function renderActions(){
+    resultsBody.innerHTML='';
+    if (!lastActions.length){
+      resultsBody.innerHTML = `<tr><td colspan="5"><div class="empty">${scanned?'Nothing to do — folders are in sync 🎉':'Pick folders and run a Dry Run to preview changes 🌱'}</div></td></tr>`;
+      summary.style.display='none'; renderTree(); updateEstimate(); return;
+    }
+    updateCounts(); summary.style.display='flex';
+    const shown = viewFilter==='DELETE' ? lastActions.filter(a=>a.type==='DELETE') : lastActions;
+    const frag=document.createDocumentFragment();
+    shown.slice(0,viewLimit).forEach(a=>{
+      const fixed=a.type==='SKIP', conf=a.type==='CONFLICT', tr=document.createElement('tr');
+      if(!isActive(a)&&!conf) tr.style.opacity='.5';
+      const cb = conf ? '' : `<input type="checkbox" data-i="${a._i}" ${a.off?'':'checked'} ${fixed?'disabled':''} aria-label="Include ${escape(a.path)}">`;
+      let detail='';
+      if(a.type==='COPY'||a.type==='UPDATE') detail=`${a.source} → ${a.target}`;
+      if(a.type==='MKDIR') detail=`Create in ${a.target}`;
+      if(a.type==='MOVE') detail=`Move in ${a.target}`;
+      if(a.type==='DELETE') detail=`Remove from ${a.target}`;
+      if(conf) detail=`<select data-i="${a._i}" style="padding:2px;font-size:12px;width:100%">${[['skip','Skip'],['A','Keep A'],['B','Keep B'],['both','Keep both']].map(([v,t])=>`<option value="${v}" ${a.choice===v?'selected':''}>${t}</option>`).join('')}</select>`;
+      tr.innerHTML=`<td>${cb}</td><td><span class="badge b-${a.type.toLowerCase()}">${a.type}</span></td><td class="path">${escape(a.from?a.from+' → '+a.path:a.path)}</td><td>${detail}</td><td class="why">${escape(a.why||'')}</td>`;
+      frag.appendChild(tr);
+    });
+    resultsBody.appendChild(frag);
+    if (shown.length>viewLimit){
+      const tr=document.createElement('tr'); tr.innerHTML=`<td colspan="5" style="text-align:center;padding:12px"><button class="btn btn-ghost" id="btn-more">Show next 500 (${shown.length-viewLimit} more)</button></td>`;
+      resultsBody.appendChild(tr); $('#btn-more').onclick=()=>{ viewLimit+=500; renderActions(); };
+    }
+    renderTree(); updateEstimate();
+  }
+  resultsBody.addEventListener('change',e=>{
+    if(busy) return; const t=e.target, a=lastActions[+t.dataset.i]; if(!a) return;
+    if(t.type==='checkbox') a.off=!t.checked; else a.choice=t.value;
+    renderActions(); validateReady();
+  });
+  $('#chk-all').onchange=e=>{ lastActions.forEach(a=>{ if(a.type!=='SKIP'&&a.type!=='CONFLICT') a.off=!e.target.checked; }); renderActions(); validateReady(); };
+
+  async function dryRun(){
+    if(busy||!currentId||!dirA||!dirB) return;
+    scanning=true; isCancelled=false; isPaused=false; btnCancel.disabled=false;
+    setBusy(true); lastActions=[]; viewFilter=null; viewLimit=500; btnDeletes.textContent='🗑️ Check Deletes'; setProgress(10,'Scanning…');
+    resultsBody.innerHTML=`<tr><td colspan="5"><div class="empty">Scanning… ⏳</div></td></tr>`;
+    try{
+      const mode=relMode.value, ex=compileExcludes(relEx.value);
+      manifest=(await kvGet('manifest:'+currentId))||{};
+      setProgress(30,'Reading both folders…'); const prog={A:0,B:0,t0:performance.now()};
+      const [mapA,mapB]=await Promise.all([getAllFiles(dirA,ex,'A',prog), getAllFiles(dirB,ex,'B',prog)]);
+      const scanSecs=fmtT((performance.now()-prog.t0)/1000);
+      setProgress(85,`Comparing… (scan took ${scanSecs})`);
+      const { actions, skipCount, adopted } = await planActions(mapA,mapB,mode);
+      const order={MKDIR:0,MOVE:1,COPY:1,UPDATE:1,CONFLICT:1,DELETE:2,SKIP:3};
+      actions.sort((x,y)=>{ const dx=x.path.split('/').length, dy=y.path.split('/').length;
+        if(order[x.type]!==order[y.type]) return order[x.type]-order[y.type];
+        return x.type==='DELETE' ? dy-dx : dx-dy; });
+      actions.forEach((a,i)=>a._i=i);
+      lastActions=actions; scanned=true; window._lastMaps={mapA,mapB}; updateCounts(skipCount);
+      kvSet('manifest:'+currentId, manifest);
+      renderActions(); setProgress(100,'Done'); setTimeout(()=>setProgress(null),800); toast('Dry run complete','ok');
+    }catch(e){ console.error(e); setProgress(null); if(e.name==='CancelledError'){ clearPlan(); toast('Scan cancelled','info'); } else toast(e.message||'Scan failed','err'); }
+    finally{ scanning=false; btnCancel.disabled=true; isCancelled=false; setBusy(false); }
+  }
+
+  async function runAction(a, stamp, trashOn, verify, log){
+    const R=s=>s==='A'?dirA:dirB;
+    if (a.type==='MKDIR'){ await getDir(R(a.target),a.path,true); manifest[a.path]={dir:1}; log.push({t:'MKDIR',side:a.target,path:a.path}); return 'ok'; }
+    if (a.type==='MOVE'){
+      const root=R(a.target); const cur=await getFile(root,a.from);
+      const sf=a.ss&&a.ss[a.source]; if(sf && cur.size!==sf[0]) return 'stale';
+      const trashed=trashOn ? await toTrash(root,a.from,stamp) : false;
+      await copyFile(root,root,a.from,a.path);
+      const out=await getFile(root,a.path); if(out.size!==cur.size) throw new Error('Size mismatch after move');
+      const fp=a.from.split('/'), fname=fp.pop(); await (await getDir(root,fp.join('/'))).removeEntry(fname,{recursive:false});
+      delete manifest[a.from];
+      manifest[a.path]={ [a.source.toLowerCase()]:sf||[out.size,out.lastModified], [a.target.toLowerCase()]:[out.size,out.lastModified] };
+      log.push({t:'MOVE',side:a.target,from:a.from,path:a.path,trashed}); return 'ok';
+    }
+    if (a.type==='DELETE'){
+      const parts=a.path.split('/'), name=parts.pop(); const parent=await getDir(R(a.target),parts.join('/'));
+      let trashed=false; if(a.kind!=='directory'&&trashOn) trashed=await toTrash(R(a.target),a.path,stamp);
+      await parent.removeEntry(name,{recursive:false});
+      delete manifest[a.path]; log.push({t:'DELETE',side:a.target,path:a.path,trashed}); return 'ok';
+    }
+    let src=a.source, dst=a.target;
+    if (a.type==='CONFLICT'){
+      if(a.choice==='skip') return 'skip';
+      if(a.choice==='A'){ src='A'; dst='B'; } else if(a.choice==='B'){ src='B'; dst='A'; }
+      else { const W=a.ss.A[1]>=a.ss.B[1]?'A':'B', L=W==='A'?'B':'A';
+        const cp=a.path.replace(/(\.[^./]*)?$/,` (conflict ${L})$1`);
+        await copyFile(R(L),R(L),a.path,cp); await copyFile(R(L),R(W),a.path,cp);
+        log.push({t:'COPY',side:L,path:cp},{t:'COPY',side:W,path:cp}); src=W; dst=L; }
+    }
+    const file=await getFile(R(src),a.path);
+    if (a.ss && a.ss[src] && (file.size!==a.ss[src][0] || file.lastModified!==a.ss[src][1])) return 'stale';
+    let trashed=false; if(a.type!=='COPY'&&trashOn) trashed=await toTrash(R(dst),a.path,stamp);
+    await copyFile(R(src),R(dst),a.path);
+    const out=await getFile(R(dst),a.path);
+    if (out.size!==file.size) throw new Error('Size mismatch after copy');
+    if (verify && file.size<=64e6){ const x=await digest(file), y=await digest(out); if(!x.every((v,i)=>v===y[i])) throw new Error('Checksum mismatch after copy'); }
+    manifest[a.path]={ [src.toLowerCase()]:[file.size,file.lastModified], [dst.toLowerCase()]:[out.size,out.lastModified] };
+    log.push({t:a.type==='COPY'?'COPY':'UPDATE',side:dst,path:a.path,trashed}); return 'ok';
+  }
+
+  async function syncNow(){
+    if(busy||!currentId) return;
+    const todos=lastActions.filter(isActive); if(!todos.length) return;
+    if(!window._lastMaps){ toast('Run Dry Run first','err'); return; }
+    const trashOn=$('#chk-trash').checked, verify=$('#chk-verify').checked;
+    const dels=todos.filter(a=>a.type==='DELETE'); const delFiles=dels.length;
+    if (delFiles){
+      const total=Math.max(window._lastMaps.mapA.size, window._lastMaps.mapB.size, 1), pct=Math.round(delFiles/total*100);
+      const msg=`This sync will delete ${delFiles} item(s). ${trashOn?'They will be moved to '+TRASH+' first.':'They will NOT be recoverable (trash is off).'}`;
+      if (delFiles>=50 || pct>=10){ if(prompt(`${msg}\n\nThis is a large deletion (${pct}% of items). Type DELETE to continue.`)!=='DELETE'){ toast('Sync not started — deletion was not confirmed (type DELETE exactly, or allow dialogs for this page).','info',6000); return; } }
+      else if(!confirm(msg+' Continue?')){ toast('Sync not started — deletion was not confirmed.','info'); return; }
+    }
+    const ord=a=>a.type==='MKDIR'?0:a.type==='DELETE'?2:1;
+    todos.sort((x,y)=>{ if(ord(x)!==ord(y)) return ord(x)-ord(y); const dx=x.path.split('/').length, dy=y.path.split('/').length; return x.type==='DELETE'?dy-dx:dx-dy; });
+    setBusy(true); setProgress(5,'Starting sync…'); $('#fail-box').textContent=''; await Promise.race([acquireWake(), sleep(1500)]);
+    const thr=+$('#throttle').value;
+    const costTotal=todos.reduce((s,a)=>s+costOf(a),0), prevRate=(await kvGet('rate'))||0; let activeMs=0, costDone=0, nDone=0;
+    btnPause.disabled=false; btnPause.textContent='⏸️ Pause'; isPaused=false; btnCancel.disabled=false; isCancelled=false;
+    const stamp=new Date().toISOString().replace(/[:.]/g,'-'), log=[]; let done=0, failed=0, stale=0; const fails=[], completed=new Set(); const total=todos.length;
+    const short=p=>p.length>35?'…'+p.slice(-32):p;
+    try{
+      for (const a of todos){
+        if(isCancelled) break;
+        while(isPaused){ if(isCancelled) break; setProgress(5+(done/total)*90,`Paused ${done}/${total} — ${a.type} — ${short(a.path)}`); await new Promise(r=>setTimeout(r,200)); }
+        if(isCancelled) break;
+        { const sz=(a.source&&a.ss&&a.ss[a.source])?a.ss[a.source][0]:0, pct0=5+(costDone/costTotal)*90, lbl=`▶ ${a.type} ${short(a.path)}${sz?' ('+fmtB(sz)+')':''}`;
+          setProgress(pct0,lbl); let lastUi=0;
+          onBytes=(n,t)=>{ const now=performance.now(); if(now-lastUi>250){ lastUi=now; setProgress(pct0,`${lbl} — ${fmtB(n)} / ${fmtB(t)} (${Math.round(n/t*100)}%)`); } }; }
+        const t0=performance.now();
+        try{ const r=await withRetry(()=>runAction(a,stamp,trashOn,verify,log)); if(r==='stale') stale++; else if(r==='ok'){ done++; completed.add(a); const sz=a.source&&a.ss&&a.ss[a.source]?a.ss[a.source][0]:0; if(thr&&sz) await sleep(sz/thr*1000); } }
+        catch(err){
+          if(err.name==='CancelledError'){ /* user cancelled mid-file */ }
+          else if(err.name==='NotFoundError'){ stale++; }
+          else if(err.name==='InvalidModificationError'){ toast(`Kept (folder not empty): ${a.path}`,'info',2500); }
+          else { failed++; fails.push({path:a.path,reason:friendly(err)}); console.error('Action failed',a,err); }
+        }
+        activeMs+=performance.now()-t0; costDone+=costOf(a); nDone++;
+        { const meas=costDone/Math.max(activeMs/1000,0.001), rate=(activeMs>3000&&nDone>=3)?meas:(prevRate||meas);
+          const eta=(costTotal-costDone)/rate, warm=(activeMs>3000&&nDone>=3)||prevRate;
+          setProgress(5+(costDone/costTotal)*90,`${nDone}/${total} — ${a.type} — ${short(a.path)} · ${fmtT(activeMs/1000)} elapsed · ${warm?'~'+fmtT(eta)+' left':'estimating…'}`); }
+      }
+    } finally {
+      onBytes=null; releaseWake(); showFails(fails);
+      if(activeMs>2000&&costDone>0){ const cur=costDone/(activeMs/1000); kvSet('rate', prevRate?(prevRate+cur)/2:cur); }
+      const wasCancelled=isCancelled; btnPause.disabled=true; btnCancel.disabled=true; isPaused=false; isCancelled=false;
+      await kvSet('manifest:'+currentId, manifest);
+      if(log.length) await kvSet('lastrun:'+currentId,{stamp,log});
+      setBusy(false); await updUndo();
+      if(wasCancelled){ setProgress(null); toast(`Sync cancelled — ${done} changes applied`,'info'); }
+      else { setProgress(100,'Sync complete'); setTimeout(()=>setProgress(null),1000);
+        toast(`Finished — ${done} applied${failed?`, ${failed} failed`:''}${stale?`, ${stale} skipped (changed since scan)`:''}`, failed?'err':'ok');
+        if($('#chk-rescan').checked) await dryRun();
+        else { lastActions=lastActions.filter(x=>!completed.has(x)); lastActions.forEach((x,i)=>x._i=i); scanned=true; renderActions(); validateReady(); } }
+    }
+  }
+
+  async function undoLast(){
+    if(busy||!currentId||!dirA||!dirB) return;
+    const run=await kvGet('lastrun:'+currentId); if(!run) return;
+    if(!confirm(`Undo the last sync (${run.log.length} changes)? Files that were overwritten/deleted are restored from ${TRASH}.`)) return;
+    setBusy(true); let n=0, skipped=0;
+    try{
+      manifest=(await kvGet('manifest:'+currentId))||{};
+      for (const op of [...run.log].reverse()){
+        const root=op.side==='A'?dirA:dirB;
+        try{
+          if(op.t==='MOVE'){ const mp=op.path.split('/'), mn=mp.pop(); await (await getDir(root,mp.join('/'))).removeEntry(mn,{recursive:false}); if(op.trashed) await copyFile(root,root,`${TRASH}/${run.stamp}/${op.from}`,op.from); else { skipped++; continue; } }
+          else if(op.t==='MKDIR'||op.t==='COPY'){ const parts=op.path.split('/'), name=parts.pop(); await (await getDir(root,parts.join('/'))).removeEntry(name,{recursive:false}); }
+          else if(op.trashed){ await copyFile(root,root,`${TRASH}/${run.stamp}/${op.path}`,op.path); }
+          else { skipped++; continue; }
+          delete manifest[op.path]; n++;
+        }catch(e){ console.warn('Undo step failed',op,e); skipped++; }
+      }
+      await kvSet('manifest:'+currentId,manifest); await kvSet('lastrun:'+currentId,null);
+      toast(`Undo finished — ${n} reverted${skipped?`, ${skipped} could not be reverted`:''}`, skipped?'info':'ok');
+    } finally { setBusy(false); await updUndo(); }
+    await dryRun();
+  }
+
+  btnPause.onclick = () => {
+    isPaused = !isPaused;
+    btnPause.textContent = isPaused ? '▶️ Resume' : '⏸️ Pause';
+    toast(isPaused ? 'Sync paused' : 'Sync resumed', 'info', 1500);
+  };
+  btnCancel.onclick = () => {
+    if (confirm(scanning?'Cancel the scan?':'Cancel sync? Current file will finish, then stop.')) {
+      isCancelled = true; isPaused = false;
+      toast('Cancelling...', 'info');
+    }
+  };
+  relEx.insertAdjacentHTML('afterend','<select id="ex-preset" style="margin-top:6px"><option value="">＋ Add common excludes…</option><option value="node_modules, .git, .svn, __pycache__, .venv">Developer folders</option><option value="Cache, Code Cache, GPUCache, *.log">Caches &amp; logs</option><option value="~$*, *.tmp, *.crdownload, *.part">Temp &amp; lock files</option><option value="*.iso, *.vmdk, *.vdi">Big disk images</option></select>');
+  $('#ex-preset').onchange=e=>{ const v=e.target.value; if(!v) return; const cur=relEx.value.trim().replace(/,\s*$/,''); relEx.value=cur?cur+', '+v:v; e.target.value=''; relEx.oninput(); };
+  btnDry.onclick = dryRun; btnSync.onclick = syncNow; btnUndo.onclick = undoLast;
+  btnDeletes.onclick = () => {
+    if (!lastActions.some(a=>a.type==='DELETE')) { toast('No files to delete','ok'); return; }
+    viewFilter = viewFilter==='DELETE' ? null : 'DELETE'; viewLimit=500;
+    btnDeletes.textContent = viewFilter ? '👁️ Show All' : '🗑️ Check Deletes';
+    renderActions();
+  };
+  function toggleSkipUpdates(){
+    if (busy) return;
+    const ups=lastActions.filter(a=>a.type==='UPDATE'); if(!ups.length){ toast('No updates to toggle','info'); return; }
+    const skipping=ups.some(a=>!a.off); ups.forEach(a=>a.off=skipping);
+    renderActions(); validateReady();
+    toast(skipping?'Updates skipped — copying new files only':'Updates restored','info',1800);
+  }
+  if (badgeUpdate) { badgeUpdate.onclick = toggleSkipUpdates; }
+  relMode.onchange = () => { updateModePill(); clearPlan(); validateReady(); };
+  relEx.oninput = () => { clearPlan(); validateReady(); };
+  window.addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue=''; } });
+
+  function escape(s){ return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+
+  // ===== THEME SWITCHER =====
+  const themeSelect = document.getElementById('theme-select');
+  const savedTheme = localStorage.getItem('folderSync.theme') || 'default';
+  if (savedTheme !== 'default') {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    themeSelect.value = savedTheme;
+  }
+  themeSelect.onchange = () => {
+    const theme = themeSelect.value;
+    if (theme === 'default') {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    localStorage.setItem('folderSync.theme', theme);
+    toast(`Skin changed to ${themeSelect.options[themeSelect.selectedIndex].text}`, 'ok', 2000);
+  };
+
+  // init
+  renderRels(); if (!relationships.length) { clearForm(); } else { selectRel(relationships[0].id); }
+  updateModePill(); validateReady();
+})();
+</script>
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
+</body>
+</html>
